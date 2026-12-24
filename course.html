@@ -1,0 +1,2022 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head><meta name="referrer" content="no-referrer"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; media-src blob:; style-src 'unsafe-inline'; script-src 'unsafe-inline' 'unsafe-eval' blob:; worker-src blob:; connect-src 'none'; base-uri 'none'; form-action 'none'"><script>
+const tfRoute={
+ value:'',get hash(){return this.value},
+ set hash(v){let next='#'+String(v).replace(/^#/,'');if(next===this.value)return;this.value=next;queueMicrotask(()=>window.dispatchEvent(new Event('hashchange')))}
+};
+document.addEventListener('click',e=>{const link=e.target.closest('a[href^="#"]');if(link){e.preventDefault();tfRoute.hash=link.getAttribute('href')}},true);
+const tfBox=(kind)=>{const name=s=>'star-rehearsal.course.rc2.'+s;return {getItem:k=>window[kind].getItem(name(k)),setItem:(k,v)=>window[kind].setItem(name(k),v),removeItem:k=>window[kind].removeItem(name(k))}};
+const TFstore=tfBox('localStorage'),TFsession=tfBox('sessionStorage');
+</script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>行为面训练器</title>
+<!-- 离线版：去掉了 Google Fonts（国内连不上会卡住首屏），用系统字体 -->
+<style>
+/* VOICE   everyday study tool: crisp, a little playful, never cute
+   IDEA    a recruiter's manila interview folder: ruled index cards, red-pen marks, an ON AIR studio timer
+   PICTURE the live question card + on-air time scale in the interview room; seven day-cards with red PASSED stamps on Today
+   COLOUR  manila ground, white index cards with blue rules and a red top line, red pen accent, blue ink, yellow highlighter
+   TYPE    Archivo 800 display + Inter text (system CJK fallback); Caveat only for red-pen stamps
+   LAYOUT  folder-tab nav on top; room = question card left, timer right on laptop; on phone title, card, timer, controls */
+:root{color-scheme:light dark;
+--bg:light-dark(#e6c987,#16120d);--folder:light-dark(#d8b465,#211b13);--paper:light-dark(#ffffff,#23262c);--panel:light-dark(#ffffff,#1f2227);
+--rule:light-dark(#c7dcf4,#2e3d52);--ink:light-dark(#1a1e27,#eef0f4);--mute:light-dark(#5a6070,#a3aab7);--line:light-dark(#c2a35e,#3a3127);
+--red:light-dark(#d32a3b,#ff6b77);--blue:light-dark(#1c4fd6,#94b5ff);--hl:light-dark(#fff07a,#5b5014);--soft:light-dark(#f3f6fc,#2a2f37);
+--on:light-dark(#ffffff,#12141a);--fd:"Archivo","Inter",system-ui,sans-serif;--ft:"Inter",-apple-system,"Segoe UI","PingFang SC","Hiragino Sans GB","Microsoft YaHei","Noto Sans SC",sans-serif;--fh:"Caveat","Segoe Print",cursive}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:120px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 var(--ft);overflow-x:clip}
+h1,h2,h3{font-family:var(--fd);letter-spacing:-.02em;line-height:1.08;margin:0 0 .4em}
+h1{font-size:clamp(30px,4vw,44px);font-weight:800;text-wrap:balance}
+h2{font-size:clamp(22px,2.6vw,28px);font-weight:800}
+h3{font-size:19px;font-weight:700}
+h4{font-size:15px;margin:1em 0 .4em}
+p{margin:0 0 .7em}
+small,.small{font-size:13px;color:var(--mute)}
+.lead{max-width:70ch;color:var(--mute)}
+button{font:inherit;color:inherit}
+.band{padding:clamp(20px,3vw,40px) max(4vw,16px)}
+.scroll{overflow-x:auto}
+.top{position:sticky;top:0;z-index:5;background:var(--folder);border-bottom:2px solid var(--line);padding:10px max(4vw,16px) 0}
+.brand{display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 16px;margin-bottom:8px}
+.brand>b{font:800 20px/1 var(--fd);letter-spacing:-.02em}
+#rank{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:13px;color:var(--mute)}
+#rank b{color:var(--red);font-family:var(--fd)}
+.tabs{display:flex;gap:4px;overflow-x:auto;scrollbar-width:none}
+.tabs a{flex:none;padding:9px 16px 8px;border-radius:10px 10px 0 0;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;background:color-mix(in srgb,var(--paper) 35%,transparent);border:1px solid transparent;border-bottom:0}
+.tabs a.on{background:var(--bg);border-color:var(--line)}
+.tabs a:focus-visible,.btn:focus-visible,.chip:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px 18px;margin-bottom:16px}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,360px),1fr));gap:16px;align-items:start}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:44px;padding:8px 18px;border-radius:6px;border:2px solid var(--blue);background:var(--blue);color:var(--on);font-weight:600;cursor:pointer;margin:0 8px 8px 0}
+.btn.red{background:var(--red);border-color:var(--red)}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn.big{min-height:52px;padding:10px 22px;font-size:17px}
+.btn.sm{min-height:40px;padding:6px 12px;font-size:14px}
+.btn:hover{filter:brightness(1.08)}
+.btn:active{transform:translateY(1px)}
+.ico{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:4px 12px;border-radius:20px;border:1px solid var(--line);background:var(--paper);cursor:pointer;font-size:14px;font-weight:600}
+.ico.sm{min-height:30px;padding:2px 10px;font-size:13px;font-family:var(--ft);letter-spacing:0;vertical-align:middle}
+.chip{flex:none;min-height:40px;padding:6px 14px;border-radius:20px;border:1px solid var(--line);background:color-mix(in srgb,var(--paper) 70%,transparent);cursor:pointer;font-weight:600;font-size:14px;margin:0 6px 6px 0}
+.chip.sm{min-height:34px;padding:4px 12px;font-size:13px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.modes,.filt{display:flex;flex-wrap:nowrap;margin-bottom:6px}
+.filt{flex-wrap:wrap}
+.sep{width:12px}
+.act{display:flex;flex-wrap:wrap;align-items:center;margin-top:10px}
+.warn{color:var(--red);font-weight:600}
+/* index card */
+.card{background:var(--paper);border:1px solid var(--line);border-radius:4px;box-shadow:0 1px 0 var(--line),0 10px 24px -18px rgba(0,0,0,.5)}
+.qcard{padding:16px 20px 18px;background:linear-gradient(to bottom,transparent 0 50px,var(--red) 50px 52px,transparent 52px),repeating-linear-gradient(to bottom,transparent 0 35px,var(--rule) 35px 36px) 0 52px/100% calc(100% - 52px) no-repeat,var(--paper)}
+.qtop{display:flex;justify-content:space-between;align-items:center;gap:10px;min-height:30px;margin-bottom:14px}
+.qtag{font-size:13px;font-weight:600;color:var(--red)}
+.qbest{font-size:13px;color:var(--mute)}
+.qtext{font-size:clamp(25px,3.4vw,38px);line-height:1.18;margin:4px 0 16px;text-wrap:balance}
+.qtools{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.hint{margin-top:14px;padding:10px 12px;background:var(--soft);border-radius:4px;font-size:15px}
+.prog{font-size:14px;font-weight:600;color:var(--mute);margin-bottom:8px}
+/* stage */
+.stage{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(0,1fr);gap:18px;align-items:stretch;margin:10px 0 16px}
+.tcol{display:flex;flex-direction:column;justify-content:center;gap:10px;background:var(--ink);color:var(--bg);border-radius:6px;padding:18px}
+.onair{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lamp{font:800 15px/1 var(--fd);letter-spacing:.06em;padding:8px 12px;border-radius:4px;border:2px solid color-mix(in srgb,var(--red) 50%,transparent);color:color-mix(in srgb,var(--red) 60%,transparent)}
+.onair.live .lamp{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 22px var(--red)}
+.clock{font:800 clamp(44px,6vw,68px)/1 var(--fd);font-variant-numeric:tabular-nums;color:var(--bg)}
+.scale{position:relative;height:18px;border-radius:3px;overflow:visible;margin-top:22px;background:color-mix(in srgb,var(--bg) 20%,transparent)}
+.scale .z{position:absolute;top:0;bottom:0}
+.z0{background:color-mix(in srgb,var(--bg) 18%,transparent)}.z1{background:color-mix(in srgb,var(--blue) 45%,transparent)}.z2{background:var(--blue)}.z3{background:color-mix(in srgb,var(--red) 55%,transparent)}.z4{background:var(--red)}
+.scale b{position:absolute;top:-20px;transform:translateX(-50%);font-size:12px;font-weight:600;color:var(--bg);white-space:nowrap}
+.needle{position:absolute;top:-6px;bottom:-6px;width:4px;margin-left:-2px;background:var(--bg);border-radius:2px;transition:left .25s linear}
+.scale em{position:absolute;top:24px;font-style:normal;font-size:12px;opacity:.8;white-space:nowrap}
+.tcol{padding-bottom:30px}
+.answering textarea,textarea{width:100%;font:16px/1.6 var(--ft);padding:12px 14px;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);resize:vertical}
+.partial{min-height:1.4em;color:var(--mute);font-style:italic;font-size:15px}
+#mic.live{animation:pulse 1.2s infinite}
+@keyframes pulse{50%{box-shadow:0 0 0 8px color-mix(in srgb,var(--red) 25%,transparent)}}
+/* review */
+.review{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:0 16px;align-items:start}
+.review .sticky{grid-column:1/-1}
+.mine{white-space:pre-wrap;background:var(--soft);padding:10px 12px;border-radius:4px;font-size:15px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px;margin-bottom:10px}
+.m{display:flex;flex-direction:column;padding:8px 10px;border-radius:4px;background:var(--soft);font-size:12px;color:var(--mute)}
+.m b{font:800 22px/1.1 var(--fd);color:var(--ink);white-space:nowrap}
+.m.bad b{color:var(--red)}
+.notes{margin:0;padding-left:1.2em}.notes li{margin-bottom:4px}
+.score h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:8px}
+.tot{font-size:26px;color:var(--red)}.tot.pass,.pass{color:var(--blue)}.low{color:var(--red)}
+.ru{display:grid;grid-template-columns:6.5em auto minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.rk{font-weight:600}.rd{font-size:13px;color:var(--mute)}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{width:44px;height:40px;border:0;background:var(--paper);cursor:pointer;font-weight:700}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+.aibox .verdict{font-weight:600}
+.aisc{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:14px;color:var(--mute)}.aisc b{color:var(--ink)}
+.rw s{color:var(--mute)}
+.spin{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--red);animation:sp 1s linear infinite;margin-bottom:8px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.wait{display:flex;flex-direction:column;align-items:center;padding:30px}
+details summary{cursor:pointer;font-weight:700;font-family:var(--fd);font-size:17px;min-height:32px}
+.log p{margin:.4em 0}
+/* beats */
+.beats .b{position:relative;margin:0 0 .6em;padding-left:3.4em}
+.bl{position:absolute;left:0;top:.15em;font-size:12px;font-weight:700;padding:1px 6px;border-radius:3px;color:var(--on)}
+.b-H .bl,.legend .b-H i,.bar .b-H{background:var(--red)}.b-S .bl,.legend .b-S i,.bar .b-S{background:var(--mute)}.b-A .bl,.legend .b-A i,.bar .b-A{background:var(--blue)}.b-R .bl,.legend .b-R i,.bar .b-R{background:#b08a00}.b-L .bl,.legend .b-L i,.bar .b-L{background:var(--ink)}
+.b-H{font-weight:700}.b-S{color:var(--mute)}.b-A{color:color-mix(in srgb,var(--blue) 65%,var(--ink))}
+.beats .b-R{background:color-mix(in srgb,var(--hl) 55%,transparent);border-radius:3px;padding-top:2px;padding-bottom:2px}
+.legend{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:13px;color:var(--mute);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:5px}
+.prose p{margin-bottom:.8em}
+mark.gap{background:color-mix(in srgb,var(--hl) 60%,transparent);color:var(--red);border-bottom:2px dashed var(--red);padding:0 3px;cursor:pointer;font-weight:600}
+mark.gap.ok{color:inherit;border-bottom:2px solid var(--blue)}
+.fills{background:var(--soft);border:1px dashed var(--red);border-radius:6px;padding:12px 14px;margin:12px 0}
+.fills h4{margin-top:0}
+.fl{display:grid;gap:4px;margin-bottom:10px;font-size:14px}
+.fl span{color:var(--mute)}
+input,select{font:16px/1.4 var(--ft);padding:10px 12px;border-radius:6px;border:1px solid var(--line);background:var(--paper);color:var(--ink);min-height:44px;width:100%}
+input[type=range]{padding:0;accent-color:var(--red)}
+/* today */
+.hero{display:grid;gap:18px;padding-bottom:8px}
+.hero+.band{padding-top:8px}
+.hero-t p{max-width:70ch;color:var(--mute)}
+.days{display:grid;grid-template-columns:repeat(7,minmax(130px,1fr));gap:12px;padding:4px 2px 10px}
+.dcard{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;min-height:150px;padding:10px 12px;text-align:left;cursor:pointer;border:1px solid var(--line);border-radius:4px;background:linear-gradient(to bottom,transparent 0 34px,var(--red) 34px 35px,transparent 35px),repeating-linear-gradient(to bottom,transparent 0 23px,var(--rule) 23px 24px) 0 35px/100% calc(100% - 35px) no-repeat,var(--paper);overflow:hidden}
+.dcard.sel{outline:3px solid var(--ink);outline-offset:2px}
+.dn{font:800 13px/1 var(--fd);color:var(--red);margin-bottom:8px}
+.dt{font:800 18px/1.15 var(--fd)}
+.dots{display:flex;gap:4px;margin-top:auto}.dots i{width:10px;height:10px;border-radius:50%;border:2px solid var(--blue)}.dots i.on{background:var(--blue)}
+.dc{font-size:13px;color:var(--mute)}
+.stamp{position:absolute;right:6px;bottom:30px;transform:rotate(-12deg);font:800 18px/1 var(--fd);color:var(--red);border:3px solid var(--red);border-radius:4px;padding:4px 6px;opacity:.9;display:flex;flex-direction:column;align-items:center;background:color-mix(in srgb,var(--paper) 60%,transparent)}
+.stamp small{font:700 13px/1 var(--fh);color:var(--red)}
+.goal{font-weight:600}
+.tasks{list-style:none;margin:0;padding:0}
+.tasks li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;gap:10px;align-items:center;padding:10px 0;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent)}
+.tasks .ck{width:24px;height:24px;border:2px solid var(--blue);border-radius:4px;display:grid;place-items:center;color:var(--on);font-weight:800}
+.tasks li.ok .ck{background:var(--blue)}
+.tasks li.ok .tt{color:var(--mute)}
+.tt em{font-style:normal;font-size:13px;color:var(--mute)}
+.tb{display:flex;flex-wrap:wrap;justify-content:flex-end}.tb .btn{margin:2px 0 2px 6px}
+.side .btn.big{width:100%}
+.caps{display:flex;flex-direction:column;gap:2px;font-size:14px;margin-bottom:8px}.caps b{font-weight:600}.caps .on{color:var(--blue)}
+/* stories */
+.sgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.scard{display:flex;flex-direction:column;gap:6px;padding:14px 16px;text-align:left;cursor:pointer;min-height:170px;position:relative}
+.scard.core::after{content:"王牌";position:absolute;top:0;right:12px;background:var(--red);color:var(--on);font-size:12px;font-weight:700;padding:2px 8px;border-radius:0 0 4px 4px}
+.stt{font:800 19px/1.15 var(--fd);padding-right:44px}
+.szh{font-size:14px;color:var(--mute)}
+.suse{display:flex;flex-wrap:wrap;gap:4px;margin:0}.suse i{font-style:normal;font-size:12px;padding:2px 8px;border-radius:10px;background:var(--soft);color:var(--ink)}
+.sfoot{margin-top:auto;font-size:13px;color:var(--blue);font-weight:600}
+.shead{display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;margin:12px 0}
+.facts{margin:0;padding-left:1.1em}.facts li{margin-bottom:5px}.facts li.w{color:var(--red)}
+.ref{border-left:4px solid var(--red)}
+.ladder{padding-left:1.3em}.ladder li{margin-bottom:10px}.lq{font-weight:600;margin-bottom:2px}
+.ladder summary{font:600 14px/1.4 var(--ft);color:var(--blue)}
+.qlist{list-style:none;margin:0;padding:0}.qlist li{display:flex;align-items:center;gap:10px;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--line) 50%,transparent)}.qlist li span{flex:1}.qlist .btn{margin:0}
+/* bank */
+.bank{list-style:none;margin:10px 0 0;padding:0}
+.bank>li{background:var(--panel);border:1px solid var(--line);border-radius:4px;margin-bottom:6px}
+.brow{display:flex;align-items:center;gap:10px;padding:6px 10px}
+.bq{flex:1;display:flex;flex-direction:column;align-items:flex-start;text-align:left;border:0;background:none;cursor:pointer;padding:6px 0;font-weight:600;min-height:44px}
+.bsc{font:800 18px/1 var(--fd);width:2em;text-align:right;color:var(--mute)}
+.brow .btn{margin:0}
+.bdet{padding:4px 14px 12px}
+/* phrases & rules */
+.pgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,330px),1fr));gap:0 16px}
+.ph{list-style:none;margin:0;padding:0}.ph li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 10px;align-items:start;padding:6px 0;border-top:1px solid color-mix(in srgb,var(--line) 50%,transparent)}
+.pe{font-weight:600}.pz{grid-column:2;font-size:13px;color:var(--mute)}
+.bar{display:flex;height:64px;border-radius:4px;overflow:hidden;margin:8px 0 10px}
+.bar .bseg{display:flex;flex-direction:column;justify-content:center;padding:0 10px;color:var(--on);border:0;border-radius:0;overflow:hidden}
+.bar .bseg b{font:800 16px/1.1 var(--fd)}.bar .bseg span{font-size:12px;opacity:.85}
+.bar-legend{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:4px 16px;margin-bottom:16px;font-size:14px}
+.bar-legend b{display:block}
+.t-H{color:var(--red)}.t-S{color:var(--mute)}.t-A{color:var(--blue)}.t-R{color:#9a7800}.t-L{color:var(--ink)}
+.rules{padding-left:1.3em}.rules li{margin-bottom:6px}
+.pk{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.pk ul{padding-left:1.1em;margin:0}
+.pk h4{margin-top:0}
+.pk div:first-child h4{color:var(--blue)}.pk div:last-child h4{color:var(--red)}
+.tbl{width:100%;border-collapse:collapse;font-size:15px}
+.tbl th,.tbl td{text-align:left;padding:8px 10px;border-top:1px solid color-mix(in srgb,var(--line) 60%,transparent);vertical-align:top}
+.tbl th{white-space:nowrap}
+.tbl td.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap;font-weight:700}
+/* mocks & game */
+.mocks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px;margin-top:12px}
+.mcard{display:flex;flex-direction:column;gap:8px;padding:14px 16px;text-align:left;cursor:pointer}
+.mcard b{font:800 20px/1.1 var(--fd)}.mcard span{font-size:14px;color:var(--mute)}.mcard em{font-style:normal;font-size:13px;font-weight:600;color:var(--blue);margin-top:auto}
+.opts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:10px;margin:10px 0 16px}
+.opt{display:flex;flex-direction:column;align-items:flex-start;gap:4px;padding:12px 14px;text-align:left;border:2px solid var(--line);border-radius:6px;background:var(--paper);cursor:pointer;min-height:72px}
+.opt b{font:800 17px/1.15 var(--fd)}.opt span{font-size:13px;color:var(--mute)}
+.opt.right{border-color:var(--blue);background:color-mix(in srgb,var(--blue) 10%,var(--paper))}
+.opt.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,var(--paper))}
+.gleft{font:800 15px/1 var(--fd);padding:6px 12px;border-radius:14px;color:var(--on);background:linear-gradient(90deg,var(--red) calc(var(--p)*100%),var(--mute) 0);white-space:nowrap}
+.done h3,.done h2{color:var(--red)}
+/* stats */
+.xpbar{height:14px;border-radius:7px;background:var(--panel);border:1px solid var(--line);overflow:hidden;max-width:620px}.xpbar i{display:block;height:100%;background:var(--red)}
+.hbars{display:grid;gap:8px}
+.hb{display:grid;grid-template-columns:8.5em minmax(0,1fr) 2.6em;gap:10px;align-items:center;font-size:14px}
+.hb b{height:12px;border-radius:6px;background:var(--soft);overflow:hidden}.hb b i{display:block;height:100%;background:var(--red)}.hb b i.pass{background:var(--blue)}
+.hb em{font-style:normal;font-weight:700;text-align:right;font-variant-numeric:tabular-nums}
+#toast{position:fixed;left:50%;bottom:20px;transform:translate(-50%,120px);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:6px;font-weight:600;transition:transform .25s,visibility .25s;z-index:9;max-width:calc(100vw - 32px);visibility:hidden}
+#toast.show{transform:translate(-50%,0);visibility:visible}
+@media(max-width:900px){.stage{grid-template-columns:minmax(0,1fr)}.tcol{flex-direction:row;flex-wrap:wrap;align-items:center}.tcol .onair{flex:1 1 220px}.tcol .scale{flex:1 1 100%}}
+@media(max-width:600px){
+  .days{grid-template-columns:repeat(7,128px)}
+  .filt{flex-wrap:nowrap;overflow-x:auto}
+  .ru{grid-template-columns:5.2em auto}.ru .rd{grid-column:1/-1;margin-top:-4px}
+  .act.sticky{position:sticky;bottom:0;background:var(--bg);padding:10px 0 2px;border-top:1px solid var(--line);z-index:3}
+  .tasks li{grid-template-columns:28px minmax(0,1fr)}.tb{grid-column:2;justify-content:flex-start}.tb .btn{margin:6px 6px 0 0}
+  .hb{grid-template-columns:6.5em minmax(0,1fr) 2.4em}
+  .clock{font-size:44px}
+  .beats .b{padding-left:0;padding-top:1.4em}.bl{top:0}
+}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>行为面训练器</b><span id="rank"></span></div>
+  <nav class="tabs" id="tabs" aria-label="页面">
+    <a href="#today">今天</a><a href="#room">面试间</a><a href="#stories">故事库</a><a href="#bank">题库</a><a href="#phrases">句型</a><a href="#rules">规则</a><a href="#stats">进度</a>
+  </nav>
+</header>
+<main id="view"></main>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* 行为面训练器 · 内容数据
+   beats: H=先答一句 S=背景 A=我的动作 R=结果 L=收尾/教训
+   {{key|提示}} = 只有你知道的真实细节，在故事库里填，填完自动进范答 */
+const DATA={"beats":{"H":{"zh":"先答","en":"Headline","tip":"第一句直接回答问题"},"S":{"zh":"背景","en":"Setup","tip":"1–3 句，交代处境和赌注"},"A":{"zh":"动作","en":"Actions","tip":"\"我\"做的 2–3 件事，每件带原因"},"R":{"zh":"结果","en":"Result","tip":"必须有数字"},"L":{"zh":"收尾","en":"Lesson","tip":"学到什么 + 落到这份工作"}},"rubric":[{"k":"headline","zh":"先答","d":"第一句就回答了问题（不是从背景讲起）"},{"k":"setup","zh":"背景短","d":"背景不超过 3 句，不超过总时长的四分之一"},{"k":"actions","zh":"动作是\"我\"","d":"至少 2–3 个具体动作，主语是 I，带 because"},{"k":"number","zh":"有数字","d":"结果里有数字：时间、比例、名次、数量"},{"k":"logic","zh":"讲取舍","d":"说了考虑过的另一个选项，以及为什么没选"},{"k":"lesson","zh":"有收尾","d":"讲了学到什么，并接到这家公司/这份工作"},{"k":"time","zh":"时长","d":"70–120 秒 = 2 分；50–70 或 120–150 秒 = 1 分"}],"ranks":[[0,"Intern"],[150,"Analyst"],[400,"Associate"],[750,"Trader"],[1200,"Senior Trader"],[1800,"Head of Desk"]],"stories":[{"id":"case0","core":true,"title":"Retry","zh":"虚构示例 · 失败与复盘","use":["失败","复盘"],"facts":["I missed a deadline on a library app.","I planned for only one file format.","I listed the unsupported files and added a check before import.","The next 12 uploads passed.","I now test a messy example before I commit to a date."],"angle":"仅用于练习结构。请用自己可以核实的事实作答。","answer":[["H","I missed a deadline on a library app."],["S","I planned for only one file format."],["A","I listed the unsupported files and added a check before import."],["R","The next 12 uploads passed."],["L","I now test a messy example before I commit to a date."]],"short":"I missed a deadline on a library app. I listed the unsupported files and added a check before import. I now test a messy example before I commit to a date.","ladder":[["What happened?","I missed a deadline on a library app."],["What was the constraint?","I planned for only one file format."],["What did you do?","I listed the unsupported files and added a check before import."],["How did you measure that?","The next 12 uploads passed."],["What would you repeat?","I now test a messy example before I commit to a date."]],"checks":["替换为亲身经历","核对结果和自己的贡献"]},{"id":"case1","core":true,"title":"Scope","zh":"虚构示例 · 取舍和优先级","use":["取舍和优先级"],"facts":["I narrowed a release to one feature.","Two volunteers had four days.","I timed the sign-up flow and postponed the gallery.","We opened registration on time for 60 guests.","I learned to separate launch needs from preferences."],"angle":"仅用于练习结构。请用自己可以核实的事实作答。","answer":[["H","I narrowed a release to one feature."],["S","Two volunteers had four days."],["A","I timed the sign-up flow and postponed the gallery."],["R","We opened registration on time for 60 guests."],["L","I learned to separate launch needs from preferences."]],"short":"I narrowed a release to one feature. I timed the sign-up flow and postponed the gallery. I learned to separate launch needs from preferences.","ladder":[["What happened?","I narrowed a release to one feature."],["What was the constraint?","Two volunteers had four days."],["What did you do?","I timed the sign-up flow and postponed the gallery."],["How did you measure that?","We opened registration on time for 60 guests."],["What would you repeat?","I learned to separate launch needs from preferences."]],"checks":["替换为亲身经历","核对结果和自己的贡献"]},{"id":"case2","core":true,"title":"Feedback","zh":"虚构示例 · 倾听与协作","use":["倾听","协作"],"facts":["I changed how I ran reviews.","Our new designer rarely spoke in meetings.","I sent questions a day early and asked for written comments.","All four people contributed a change.","I now offer more than one way to speak up."],"angle":"仅用于练习结构。请用自己可以核实的事实作答。","answer":[["H","I changed how I ran reviews."],["S","Our new designer rarely spoke in meetings."],["A","I sent questions a day early and asked for written comments."],["R","All four people contributed a change."],["L","I now offer more than one way to speak up."]],"short":"I changed how I ran reviews. I sent questions a day early and asked for written comments. I now offer more than one way to speak up.","ladder":[["What happened?","I changed how I ran reviews."],["What was the constraint?","Our new designer rarely spoke in meetings."],["What did you do?","I sent questions a day early and asked for written comments."],["How did you measure that?","All four people contributed a change."],["What would you repeat?","I now offer more than one way to speak up."]],"checks":["替换为亲身经历","核对结果和自己的贡献"]},{"id":"case3","core":true,"title":"Measure","zh":"虚构示例 · 验证假设","use":["验证假设"],"facts":["I checked a surprising jump in sign-ups.","The dashboard reported twice the usual number.","I sampled events and found a duplicated mobile request.","I corrected 28 duplicate entries.","I check counts against source events before sharing them."],"angle":"仅用于练习结构。请用自己可以核实的事实作答。","answer":[["H","I checked a surprising jump in sign-ups."],["S","The dashboard reported twice the usual number."],["A","I sampled events and found a duplicated mobile request."],["R","I corrected 28 duplicate entries."],["L","I check counts against source events before sharing them."]],"short":"I checked a surprising jump in sign-ups. I sampled events and found a duplicated mobile request. I check counts against source events before sharing them.","ladder":[["What happened?","I checked a surprising jump in sign-ups."],["What was the constraint?","The dashboard reported twice the usual number."],["What did you do?","I sampled events and found a duplicated mobile request."],["How did you measure that?","I corrected 28 duplicate entries."],["What would you repeat?","I check counts against source events before sharing them."]],"checks":["替换为亲身经历","核对结果和自己的贡献"]},{"id":"case4","core":true,"title":"Support","zh":"虚构示例 · 帮助他人","use":["帮助他人"],"facts":["I helped a teammate learn the checkout process.","Requests were waiting for a single specialist.","I wrote a checklist and watched my teammate handle a test order.","The team could now cover two shifts.","I ask the learner to test my instructions."],"angle":"仅用于练习结构。请用自己可以核实的事实作答。","answer":[["H","I helped a teammate learn the checkout process."],["S","Requests were waiting for a single specialist."],["A","I wrote a checklist and watched my teammate handle a test order."],["R","The team could now cover two shifts."],["L","I ask the learner to test my instructions."]],"short":"I helped a teammate learn the checkout process. I wrote a checklist and watched my teammate handle a test order. I ask the learner to test my instructions.","ladder":[["What happened?","I helped a teammate learn the checkout process."],["What was the constraint?","Requests were waiting for a single specialist."],["What did you do?","I wrote a checklist and watched my teammate handle a test order."],["How did you measure that?","The team could now cover two shifts."],["What would you repeat?","I ask the learner to test my instructions."]],"checks":["替换为亲身经历","核对结果和自己的贡献"]},{"id":"case5","core":true,"title":"Ownership","zh":"虚构示例 · 主动担当","use":["主动担当"],"facts":["I improved the queue at our book fair.","Visitors were waiting at the wrong desk.","I marked the lanes and counted wait times.","The median wait fell from six minutes to four.","I now pilot changes before buying new equipment."],"angle":"仅用于练习结构。请用自己可以核实的事实作答。","answer":[["H","I improved the queue at our book fair."],["S","Visitors were waiting at the wrong desk."],["A","I marked the lanes and counted wait times."],["R","The median wait fell from six minutes to four."],["L","I now pilot changes before buying new equipment."]],"short":"I improved the queue at our book fair. I marked the lanes and counted wait times. I now pilot changes before buying new equipment.","ladder":[["What happened?","I improved the queue at our book fair."],["What was the constraint?","Visitors were waiting at the wrong desk."],["What did you do?","I marked the lanes and counted wait times."],["How did you measure that?","The median wait fell from six minutes to four."],["What would you repeat?","I now pilot changes before buying new equipment."]],"checks":["替换为亲身经历","核对结果和自己的贡献"]}],"cats":{"open":"开场题","core":"通用行为","amzn":"亚马逊 LP","trade":"交易公司","ds":"数据/科技","hard":"高难追问","net":"社交/Networking","logi":"流程题"},"questions":[{"id":"o1","cat":"open","q":"Tell me about yourself.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[50,90],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o2","cat":"open","q":"Walk me through your resume.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[60,120],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o3","cat":"open","q":"Why trading?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[35,75],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o4","cat":"open","q":"Why our firm?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[30,70],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o5","cat":"open","q":"Why are you changing fields?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[25,60],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o6","cat":"open","q":"What do you know about what we do?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[15,40],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o7","cat":"open","q":"Why data science?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,50],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o8","cat":"open","q":"Why Amazon?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[25,60],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o9","cat":"open","q":"Where do you see yourself in five years?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,50],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o10","cat":"open","q":"Why should we hire you?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[25,50],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"o11","cat":"open","q":"What's your biggest weakness?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[35,75],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"c1","cat":"core","q":"Tell me about a time you failed.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"c2","cat":"core","q":"Tell me about a mistake you made, and what you did about it.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"c3","cat":"core","q":"What's the project you're most proud of?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case5"]},{"id":"c4","cat":"core","q":"Tell me about a time you disagreed with a teammate.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"c5","cat":"core","q":"Tell me about a time you got tough feedback.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"c6","cat":"core","q":"Tell me about a time you were under a lot of pressure.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"c7","cat":"core","q":"Tell me about a time you had to learn something new very fast.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case4"]},{"id":"c8","cat":"core","q":"Tell me about a time you took initiative without being asked.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case5"]},{"id":"c9","cat":"core","q":"Tell me about a time you used data to make a decision.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"c10","cat":"core","q":"Tell me about a time you had to decide without enough information.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"c11","cat":"core","q":"Tell me about a time you led a team.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"c12","cat":"core","q":"Tell me about a time you persuaded someone to change their mind.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case4"]},{"id":"c13","cat":"core","q":"Tell me about a time you had to choose between two important goals.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case5"]},{"id":"c14","cat":"core","q":"Tell me about a problem with no clear answer.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"c15","cat":"core","q":"What's the biggest risk you've taken?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"c16","cat":"core","q":"Tell me about a time you changed your mind.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"c17","cat":"core","q":"Tell me about a time you made a process simpler.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"c18","cat":"core","q":"Tell me about a time you didn't accept \"good enough.\"","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case4"]},{"id":"c19","cat":"core","q":"Tell me about an ethical choice you had to make.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case5"]},{"id":"c20","cat":"core","q":"Tell me about a goal you set and reached.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"c21","cat":"core","q":"Tell me about a time you were wrong.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"c22","cat":"core","q":"Tell me about a time you worked with people very different from you.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"c23","cat":"core","q":"Tell me about a time you gave a teammate feedback.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"c24","cat":"core","q":"What's the hardest problem you've solved?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case4"]},{"id":"c25","cat":"core","q":"How do you build trust with a new team?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"c26","cat":"core","q":"How do you make big decisions?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"c27","cat":"core","q":"How do you learn new things?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case4"]},{"id":"c28","cat":"core","q":"What do you do outside work or class?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"a1","cat":"amzn","lp":"Customer Obsession","q":"Tell me about a time you went out of your way to understand what a user really needed.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"a2","cat":"amzn","lp":"Ownership","q":"Tell me about a time you took on something that wasn't your job.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case4"]},{"id":"a3","cat":"amzn","lp":"Invent and Simplify","q":"Tell me about a time you found a simpler way to do something.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case5"]},{"id":"a4","cat":"amzn","lp":"Are Right, A Lot","q":"Tell me about a time you made a good call with limited data.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"a5","cat":"amzn","lp":"Learn and Be Curious","q":"Tell me about something you taught yourself recently.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"a6","cat":"amzn","lp":"Hire and Develop the Best","q":"Tell me about a time you helped someone else get better.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case4"]},{"id":"a7","cat":"amzn","lp":"Insist on the Highest Standards","q":"Tell me about a time you raised the bar on quality.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"a8","cat":"amzn","lp":"Think Big","q":"What's the most ambitious thing you've tried?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case4"]},{"id":"a9","cat":"amzn","lp":"Bias for Action","q":"Tell me about a time you acted quickly without all the information.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case5"]},{"id":"a10","cat":"amzn","lp":"Frugality","q":"Tell me about a time you did more with less.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"a11","cat":"amzn","lp":"Earn Trust","q":"Tell me about a time you had to deliver bad news.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"a12","cat":"amzn","lp":"Dive Deep","q":"Tell me about a time you found the real cause of a problem.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"a13","cat":"amzn","lp":"Have Backbone; Disagree and Commit","q":"Tell me about a time you disagreed and pushed back.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"a14","cat":"amzn","lp":"Deliver Results","q":"Tell me about a time you delivered something important on a hard deadline.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"a15","cat":"amzn","lp":"Strive to be Earth's Best Employer","q":"Tell me about a time you made a team better to work in.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"a16","cat":"amzn","lp":"Success and Scale Bring Broad Responsibility","q":"Tell me about a time you thought about the wider impact of your work.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case5"]},{"id":"t1","cat":"trade","q":"Why trading, and not research or software?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,50],"st":["case1"]},{"id":"t2","cat":"trade","q":"Tell me about a bet you made. What was your edge?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"t3","cat":"trade","q":"How do you handle losing?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"t4","cat":"trade","q":"When do you cut a losing project or position?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"t5","cat":"trade","q":"Tell me about a time your model or analysis was wrong.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"t6","cat":"trade","q":"Tell me about a time you were overconfident.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"t7","cat":"trade","q":"Do you play poker, chess, or other strategy games?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"t8","cat":"trade","q":"What are you competitive about?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"t9","cat":"trade","q":"Tell me about a fast decision you made under pressure.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[60,110],"st":["case1"]},{"id":"t10","cat":"trade","q":"What markets do you follow, and what's interesting there right now?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case4"]},{"id":"t11","cat":"trade","q":"If I gave you $10,000 to trade tomorrow, what would you do?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[30,70],"st":["case5"]},{"id":"t12","cat":"trade","q":"Tell me something you believe that most people disagree with.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[25,60],"st":["case2"]},{"id":"t13","cat":"trade","q":"Teach me something in two minutes.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[90,130],"st":["case1"]},{"id":"t14","cat":"trade","q":"How do you think about risk?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[25,55],"st":["case1"]},{"id":"t15","cat":"trade","q":"Tell me about a decision you made that was unpopular.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"d1","cat":"ds","q":"Tell me about a time you used data to change someone's mind.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"d2","cat":"ds","q":"Tell me about a time your analysis had a mistake. How did you find it?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case0"]},{"id":"d3","cat":"ds","q":"Explain one of your technical projects to someone non-technical.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"d4","cat":"ds","q":"Tell me about a time you pushed back on a stakeholder.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"d5","cat":"ds","q":"How do you decide which metric matters?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case1"]},{"id":"d6","cat":"ds","q":"Tell me about a product you built and how you measured it.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"d7","cat":"ds","q":"Tell me about a time you worked with messy or incomplete data.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case3"]},{"id":"h1","cat":"hard","q":"How did you verify your own work?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,50],"st":["case5"]},{"id":"h2","cat":"hard","q":"A similar product launched first. What would you do?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,50],"st":["case0"]},{"id":"h3","cat":"hard","q":"Which part of the prototype was your idea?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[15,40],"st":["case1"]},{"id":"h4","cat":"hard","q":"Why should we pick you over someone with more experience?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[25,55],"st":["case2"]},{"id":"h5","cat":"hard","q":"Why are you looking for a new team?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","st":["case2"]},{"id":"h6","cat":"hard","q":"What's the weakest part of your resume?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,45],"st":["case0"]},{"id":"h7","cat":"hard","q":"That sounds like a team result. What did YOU do, exactly?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,45],"st":["case2"]},{"id":"h8","cat":"hard","q":"Stop. Give me that in one sentence.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[5,15],"st":["case0"]},{"id":"h9","cat":"hard","q":"What would your last manager say is your biggest weakness?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[15,45],"st":["case0"]},{"id":"h10","cat":"hard","q":"If I called your teammate, what would they say about working with you?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,45],"st":["case2"]},{"id":"h11","cat":"hard","q":"Why should we hire you over the other 2,000 applicants?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,45],"st":["case3"]},{"id":"h12","cat":"hard","q":"What will you do if you don't get an offer from us?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[12,35],"st":["case4"]},{"id":"h13","cat":"hard","q":"Tell me about something you're not proud of.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,50],"st":["case5"]},{"id":"h14","cat":"hard","q":"I don't buy that story. Convince me.","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,60],"st":["case0"]},{"id":"h15","cat":"hard","q":"(The interviewer says nothing for ten seconds after your answer.)","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[3,12],"st":["case1"]},{"id":"h16","cat":"hard","q":"If you started your master's again, what would you do differently?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[12,35],"st":["case2"]},{"id":"h17","cat":"hard","q":"English is your second language. How do you handle fast meetings?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,50],"st":["case3"]},{"id":"n1","cat":"net","q":"So, what do you do?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[8,20],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"n2","cat":"net","q":"What are you working on these days?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[15,40],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"n3","cat":"net","q":"How did you end up at your current field?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"n4","cat":"net","q":"Coffee chat: \"Thanks for reaching out. Tell me a bit about yourself.\"","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[20,45],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"n5","cat":"net","q":"\"Is there anything I can help you with?\"","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[10,25],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"n6","cat":"net","q":"What kind of role are you looking for?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[6,15],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"l1","cat":"logi","q":"Will you need visa sponsorship?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[12,30],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"l2","cat":"logi","q":"When can you start, and how long can you intern?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[5,15],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"l3","cat":"logi","q":"Do you have any questions for me?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[10,30],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."},{"id":"l4","cat":"logi","q":"Do you have other offers or interviews?","why":"先回应问题，再给一个具体例子和结果。用下方虚构场景练习结构，不要照搬经历。","t":[8,25],"ans":"Practice outline: [direct answer] → [a specific example or constraint] → [how it relates to this role]."}],"pushers":["What exactly did YOU do, not the team?","Walk me through the very first thing you did.","What else did you consider? Why didn't you do that?","How do you know it worked? What's the number?","What would the other person say about this?","What went wrong along the way?","If you did it again, what would you change?","What do you still do today because of this?"],"mocks":[{"id":"trade","name":"交易公司","qs":["o1","o3","c1","t4","c4","h4","l3"]},{"id":"amzn","name":"亚马逊","qs":["o1","o8","a1","a13","a12","a7","l3"]},{"id":"meta","name":"Meta DS","qs":["o1","o7","d1","d5","c4","h13","l3"]},{"id":"hard","name":"高压随机","qs":[]}],"phrases":[{"g":"开头：先答","items":[["The short answer is ___. Let me give you the example.","先给结论"],["The best example is when I ___.","直接进故事"],["Let me give you the context in one sentence.","控制背景长度"]]},{"g":"中段：动作和取舍","items":[["I did three things. First, ___. Second, ___. Third, ___.","面试官最好记"],["The reason I did that was ___.","动作带原因"],["I had two options: ___ or ___. I chose ___ because ___.","讲取舍，高级感来源"],["My part was ___.","团队故事里切出\"我\""]]},{"g":"结果和收尾","items":[["The result was ___. In numbers, ___.","结果带数字"],["It wasn't perfect, but ___.","诚实的结果"],["What I learned is ___. I still do that today.","教训 + 现在还在用"],["That's also why I want to work in ___.","接回岗位"]]},{"g":"被追问时","items":[["Good question. Let me think for a second.","买 3 秒"],["I don't remember the exact number. It was around ___.","不编精确数"],["I don't know, but here's how I'd find out: ___.","不会的题"],["To be fair, that part was my teammate's work. My part was ___.","诚实切分功劳"],["Would you like me to go deeper on any part?","收尾/应对沉默"]]},{"g":"卡壳自救","items":[["Let me say that more simply.","说乱了"],["Sorry, let me restart that sentence.","句子崩了"],["Could you repeat the question? I want to answer the right thing.","没听清"],["Just to check, do you mean ___ or ___?","没听懂"]]},{"g":"Networking","items":[["How did you get into ___?","万能开场"],["What do you wish you had known in your first year?","对方爱答"],["Is there anyone you think I should talk to?","要下一个人"],["Thanks again. I'll let you know how it goes.","留下回访的理由"]]}],"askBack":[["What would a good first month look like?","了解目标"],["How does the team review work?","了解协作"]],"avoid":[["We did…（团队故事全程 we）","I did… / My part was…"],["I think maybe…","直接说结论，或 I believe…"],["very very important","critical / really important（一个词就够）"],["In my opinion, I think…","I think…"],["discuss about the plan","discuss the plan"],["I'm very interesting in…","I'm very interested in…"],["learn a lot of knowledge","learn a lot"],["give me a feedback","give me feedback"],["make a progress","make progress"],["As we all know…","删掉"],["…and something like that.（结尾）","用 lesson 收尾"],["I am a hard-working person.","用一个例子证明，别形容自己"]],"pron":[["scope","项目范围"],["feedback","反馈"],["impact","影响"],["evidence","证据"]],"days":[{"d":1,"name":"开场","goal":"用自己的经历完成四道练习，复盘一次。","tasks":[{"t":"Tell me about yourself.","q":"o1","min":8},{"t":"Walk me through your resume.","q":"o2","min":8},{"t":"Why trading?","q":"o3","min":8},{"t":"Why our firm?","q":"o4","min":8}]},{"d":2,"name":"行动","goal":"用自己的经历完成四道练习，复盘一次。","tasks":[{"t":"Tell me about a time you failed.","q":"c1","min":8},{"t":"Tell me about a mistake you made, and what you did about it.","q":"c2","min":8},{"t":"What's the project you're most proud of?","q":"c3","min":8},{"t":"Tell me about a time you disagreed with a teammate.","q":"c4","min":8}]},{"d":3,"name":"协作","goal":"用自己的经历完成四道练习，复盘一次。","tasks":[{"t":"Tell me about a time you went out of your way to understand what a user really needed.","q":"a1","min":8},{"t":"Tell me about a time you took on something that wasn't your job.","q":"a2","min":8},{"t":"Tell me about a time you found a simpler way to do something.","q":"a3","min":8},{"t":"Tell me about a time you made a good call with limited data.","q":"a4","min":8}]},{"d":4,"name":"取舍","goal":"用自己的经历完成四道练习，复盘一次。","tasks":[{"t":"Why trading, and not research or software?","q":"t1","min":8},{"t":"Tell me about a bet you made. What was your edge?","q":"t2","min":8},{"t":"How do you handle losing?","q":"t3","min":8},{"t":"When do you cut a losing project or position?","q":"t4","min":8}]},{"d":5,"name":"技术","goal":"用自己的经历完成四道练习，复盘一次。","tasks":[{"t":"Tell me about a time you used data to change someone's mind.","q":"d1","min":8},{"t":"Tell me about a time your analysis had a mistake. How did you find it?","q":"d2","min":8},{"t":"Explain one of your technical projects to someone non-technical.","q":"d3","min":8},{"t":"Tell me about a time you pushed back on a stakeholder.","q":"d4","min":8}]},{"d":6,"name":"追问","goal":"用自己的经历完成四道练习，复盘一次。","tasks":[{"t":"How did you verify your own work?","q":"h1","min":8},{"t":"A similar product launched first. What would you do?","q":"h2","min":8},{"t":"Which part of the prototype was your idea?","q":"h3","min":8},{"t":"Why should we pick you over someone with more experience?","q":"h4","min":8}]},{"d":7,"name":"交流","goal":"用自己的经历完成四道练习，复盘一次。","tasks":[{"t":"So, what do you do?","q":"n1","min":8},{"t":"What are you working on these days?","q":"n2","min":8},{"t":"How did you end up at your current field?","q":"n3","min":8},{"t":"Coffee chat: \"Thanks for reaching out. Tell me a bit about yourself.\"","q":"n4","min":8}]}],"T":{"o3":[35,75],"o4":[30,70],"o5":[25,60],"o6":[15,40],"o7":[20,50],"o8":[25,60],"o9":[20,50],"o10":[25,50],"o11":[35,75],"t1":[20,50],"t9":[60,110],"t11":[30,70],"t12":[25,60],"t14":[25,55],"h1":[20,50],"h2":[20,50],"h3":[15,40],"h4":[25,55],"h6":[20,45],"h7":[20,45],"h8":[5,15],"h9":[15,45],"h10":[20,45],"h11":[20,45],"h12":[12,35],"h13":[20,50],"h14":[20,60],"h15":[3,12],"h16":[12,35],"h17":[20,50],"n5":[10,25],"n6":[6,15],"l1":[12,30],"l2":[5,15],"l3":[10,30],"l4":[8,25]}};
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+</script>
+<script>
+{
+const $ = (s, el = document) => el.querySelector(s);
+const $$ = (s, el = document) => [...el.querySelectorAll(s)];
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const DAY = 864e5;
+const now = () => Date.now();
+const sod = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d.getTime(); };
+const today = () => new Date().toLocaleDateString('en-CA');
+const rnd = a => a[Math.floor(Math.random() * a.length)];
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const fmt = s => { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+const Q = id => DATA.questions.find(q => q.id === id);
+const ST = id => DATA.stories.find(s => s.id === id);
+const RE_FILL = /\{\{(\w+)\|([^}]*)\}\}/g;
+const inFrame = (() => { try { return window.top !== window; } catch (e) { return true; } })();
+
+/* ---------- 存档 ---------- */
+const KEY = 'bq.v1';
+const blank = () => ({ v: 1, at: 0, xp: 0, streak: { d: '', n: 0 }, att: {}, last: {}, box: {}, fills: {}, mine: {}, game: { best: 0, plays: 0 }, mocks: [], lad: {}, ticks: {}, stamp: {}, set: { voice: 'glassy', rate: 1, speakQ: true } });
+function load() { try { const x = JSON.parse(TFstore.getItem(KEY)); if (x && x.v === 1) return Object.assign(blank(), x); } catch (e) {} return blank(); }
+let S = load();
+let saveT = null, cloudT = null;
+function save() {
+  S.at = now();
+  clearTimeout(saveT);
+  saveT = setTimeout(() => { try { TFstore.setItem(KEY, JSON.stringify(S)); } catch (e) {} }, 200);
+  clearTimeout(cloudT);
+  cloudT = setTimeout(cloudSave, 1500);
+}
+
+/* ---------- 平台能力 ---------- */
+const cap = { tts: null, dict: null, sample: null, db: null, doc: null, ready: false, cloud: 'off' };
+const SR = null;
+let srObj = null;
+function docData(r) { if (!r) return null; if (typeof r.data === 'function') return r.data(); if (r.data && typeof r.data === 'object' && !r.v) return r.data; return r; }
+async function cloudSave() {
+  if (!cap.doc) return;
+  if (cap.saving) { cap.again = true; return; }
+  cap.saving = true;
+  try { await cap.doc.set(JSON.parse(JSON.stringify(S))); cap.cloud = 'ok'; } catch (e) { cap.cloud = 'err'; }
+  cap.saving = false;
+  paintCaps();
+  if (cap.again) { cap.again = false; cloudSave(); }
+}
+function boot() {
+  const c = window.__offlineOffline;
+  if (!c || typeof c.use !== 'function') { cap.ready = true; paintCaps(); return; }
+  c.use('tts').then(t => { cap.tts = t; paintCaps(); }).catch(() => {});
+  c.use('sample').then(s => { cap.sample = s; paintCaps(); rerenderIf('room'); }).catch(() => {});
+  c.use('dictation').then(d => { cap.dict = d; if (d) wireDict(d); paintCaps(); rerenderIf('room'); }).catch(() => {});
+  Promise.all([c.use('db'), c.use('user')]).then(async ([db, u]) => {
+    if (!db || !u) return;
+    try {
+      const id = await u.id();
+      if (!id) return;
+      cap.doc = db.collection('data/users/' + id).doc('bq1');
+      const got = await Promise.race([cap.doc.get(), new Promise((_, rj) => setTimeout(() => rj(new Error('timeout')), 10000))]);
+      const remote = docData(got);
+      if (remote && remote.v === 1 && (remote.at || 0) > (S.at || 0)) { S = Object.assign(blank(), remote); try { TFstore.setItem(KEY, JSON.stringify(S)); } catch (e) {} route(); }
+      else if (S.at) cloudSave();
+      cap.cloud = 'ok';
+    } catch (e) { cap.cloud = 'err'; }
+    paintCaps();
+  }).catch(() => {});
+  setTimeout(() => { cap.ready = true; paintCaps(); }, 2500);
+}
+function paintCaps() {
+  const el = $('#caps'); if (!el) return;
+  const ai = cap.sample ? '<b class="on">AI 面试官：可用</b>' : '<b>AI 面试官：' + (inFrame && !cap.ready ? '连接中' : '不可用，用自评和参考答案') + '</b>';
+  const tts = cap.tts ? '在线助教 读题' : ('speechSynthesis' in window ? '浏览器读题' : '不能读题');
+  const mic = cap.dict ? '语音作答：可用' : (SR && !inFrame ? '语音作答：浏览器识别（需联网）' : '语音作答：不可用，打字');
+  const cloud = cap.doc ? (cap.cloud === 'err' ? '云端同步出错，进度先存本机' : '进度云端同步') : '进度存在本机';
+  el.innerHTML = `${ai}<span>${tts}</span><span>${mic}</span><span>${cloud}</span>`;
+}
+function rerenderIf(v) { if (view === v && R.phase !== 'answer') route(); }
+
+/* ---------- 朗读 ---------- */
+function speak(text) {
+  if (!text) return;
+  if (cap.tts) {
+    if (R.listening) { toast('正在听你说话，先停掉麦克风再听'); return; }
+    cap.tts.speak(text, { voice: S.set.voice, rate: S.set.rate, language: 'en' }).catch(e => {
+      if (e && e.code === 'not_granted') { cap.tts = null; paintCaps(); }
+      else if (e && e.code === 'rate_limited') toast('读得太频繁，稍等一下');
+    });
+    return;
+  }
+  if ('speechSynthesis' in window) {
+    try {
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'en-US'; u.rate = S.set.rate;
+      const v = speechSynthesis.getVoices().filter(v=>v.localService).find(v => /en[-_]US/i.test(v.lang));
+      if (!v) throw Error(); u.voice = v;
+      if(u.voice?.localService) speechSynthesis.speak(u);
+    } catch (e) { toast('这个浏览器不能朗读'); }
+  }
+}
+function stopSpeak() { try { cap.tts && cap.tts.stop(); } catch (e) {} try { window.speechSynthesis && speechSynthesis.cancel(); } catch (e) {} }
+
+/* ---------- 语音作答 ---------- */
+function wireDict(d) {
+  d.onPartial(({ text }) => { R.partial = text || ''; paintPartial(); });
+  d.onFinal(({ text }) => { R.partial = ''; appendAns(text || ''); paintPartial(); });
+  d.onState(({ state }) => { R.listening = state === 'listening'; paintMic(); });
+}
+function micStart() {
+  stopSpeak();
+  if (cap.dict) {
+    cap.dict.start().catch(e => {
+      R.listening = false; paintMic();
+      if (e && e.code === 'not_granted') { cap.dict = null; paintCaps(); toast('没有麦克风权限，改用打字'); route(); }
+      else toast('麦克风没开起来，再点一次');
+    });
+    R.listening = true; paintMic();
+    return;
+  }
+  if (SR && !inFrame) {
+    try {
+      srObj = new SR(); srObj.lang = 'en-US'; srObj.continuous = true; srObj.interimResults = true;
+      srObj.onresult = ev => {
+        let part = '';
+        for (let i = ev.resultIndex; i < ev.results.length; i++) {
+          const r = ev.results[i];
+          if (r.isFinal) appendAns(r[0].transcript); else part += r[0].transcript;
+        }
+        R.partial = part; paintPartial();
+      };
+      srObj.onerror = ev => { toast('语音识别出错：' + (ev.error || '') + '。改用打字'); };
+      srObj.onend = () => { R.listening = false; R.partial = ''; paintMic(); paintPartial(); };
+      srObj.start(); R.listening = true; paintMic();
+    } catch (e) { toast('语音识别开不了，改用打字'); }
+  }
+}
+async function micStop() {
+  if (cap.dict && R.listening) { try { await cap.dict.stop(); } catch (e) {} }
+  if (srObj) { try { srObj.stop(); } catch (e) {} srObj = null; }
+  R.listening = false; paintMic();
+}
+function appendAns(t) {
+  t = (t || '').trim(); if (!t) return;
+  const ta = $('#ans');
+  const cur = ta ? ta.value : R.text;
+  R.text = (cur && !/\s$/.test(cur) ? cur + ' ' : cur) + t;
+  if (ta) ta.value = R.text;
+  saveRun();
+}
+function paintPartial() { const el = $('#partial'); if (el) el.textContent = R.partial || ''; }
+function paintMic() {
+  const b = $('#mic'); if (!b) return;
+  b.classList.toggle('live', !!R.listening);
+  b.textContent = R.listening ? '停止收音' : '语音作答';
+}
+
+/* ---------- 填空 ---------- */
+const nsOf = q => 'q_' + q.id;
+function getFill(ns, k) { return (S.fills[ns] || {})[k] || ''; }
+function fillKeys(list) {
+  const seen = new Set(), out = [];
+  list.forEach(s => String(s || '').replace(RE_FILL, (m, k, h) => { if (!seen.has(k)) { seen.add(k); out.push({ k, h }); } return m; }));
+  return out;
+}
+function fillHTML(ns, str) {
+  let out = '', last = 0;
+  str = String(str || '');
+  str.replace(RE_FILL, (m, k, h, off) => {
+    out += esc(str.slice(last, off));
+    const v = getFill(ns, k);
+    out += v ? `<mark class="gap ok" data-act="focusfill" data-ns="${ns}" data-k="${k}">${esc(v)}</mark>`
+             : `<mark class="gap" data-act="focusfill" data-ns="${ns}" data-k="${k}">待填：${esc(h)}</mark>`;
+    last = off + m.length; return m;
+  });
+  return out + esc(str.slice(last));
+}
+function fillPlain(ns, str) { return String(str || '').replace(RE_FILL, (m, k, h) => getFill(ns, k) || ''); }
+function paras(ns, str) { return String(str).split('\n\n').map(p => `<p>${fillHTML(ns, p)}</p>`).join(''); }
+function ansText(a) { return typeof a === 'string' ? a : a.map(x => x[1]).join(' '); }
+function ansHTML(ns, a) {
+  if (typeof a === 'string') return `<div class="prose">${paras(ns, a)}</div>`;
+  return `<div class="beats">${a.map(([b, t]) => `<p class="b b-${b}"><span class="bl">${DATA.beats[b].zh}</span>${fillHTML(ns, t)}</p>`).join('')}</div>`;
+}
+function fillForm(ns, strs, title) {
+  const ks = fillKeys(strs); if (!ks.length) return '';
+  const done = ks.filter(x => getFill(ns, x.k)).length;
+  return `<div class="fills"><h4>${title || '只有你知道的细节'} <small>${done}/${ks.length} 已填 · 用英文写，写真的</small></h4>${ks.map(({ k, h }) => `<label class="fl"><span>${esc(h)}</span><input id="f-${ns}-${k}" data-fill data-ns="${ns}" data-k="${k}" value="${esc(getFill(ns, k))}" autocomplete="off"></label>`).join('')}</div>`;
+}
+function storyStrings(s) { return [ansText(s.answer), s.short, ...s.ladder.map(x => x[1])]; }
+function storyFillDone(s) { const ks = fillKeys(storyStrings(s)); return [ks.filter(x => getFill(s.id, x.k)).length, ks.length]; }
+
+/* ---------- 自动体检 ---------- */
+const HEDGES = ['maybe', 'kind of', 'sort of', 'i think', 'i guess', 'basically', 'actually', 'you know', 'um', 'uh', 'stuff', 'things like that'];
+const CHING = [
+  [/\bdiscuss about\b/i, 'discuss about → discuss'],
+  [/\bvery very\b/i, 'very very → 换一个更强的词'],
+  [/\binteresting in\b/i, 'interesting in → interested in'],
+  [/\blearn(ed|t)? (a lot of |many )?knowledges?\b/i, 'learn knowledge → learn a lot'],
+  [/\bin my opinion,? i think\b/i, 'In my opinion, I think → I think'],
+  [/\bas we all know\b/i, 'As we all know → 删掉'],
+  [/\bmore better\b/i, 'more better → better'],
+  [/\bmake a progress\b/i, 'make a progress → make progress'],
+  [/\b(a|one) feedback\b/i, 'a feedback → feedback'],
+  [/\bexplain me\b/i, 'explain me → explain to me'],
+  [/\bsuggest(ed)? (me|him|her|them|us) to\b/i, 'suggest me to → suggest that I'],
+  [/\bdepends? of\b/i, 'depend of → depend on'],
+  [/\bpeoples\b/i, 'peoples → people'],
+  [/\bsomething like that\.?\s*$/i, '结尾 something like that → 用一句 lesson 收尾'],
+  [/\bhard[- ]working person\b/i, 'hard-working person → 用例子证明，别形容自己']
+];
+const IVERB = /\bi (\w+ed|did|made|built|set|took|told|went|chose|decided|started|wrote|asked|used|ran|found|moved|split|put|got|changed|kept|stopped|learned|learnt|tracked|sent|checked|led|gave|cut|spent|tried|realized|proposed|suggested|compared|focused|fixed)\b/g;
+function analyze(text, secs, q) {
+  const t = (text || '').trim();
+  const words = (t.match(/[A-Za-z0-9][A-Za-z0-9'’-]*/g) || []).length;
+  const est = secs > 3 ? secs : words / 2.33;
+  const low = ' ' + t.toLowerCase().replace(/’/g, "'") + ' ';
+  const cnt = re => (low.match(re) || []).length;
+  const I = cnt(/\b(i|i'm|i've|i'd|i'll|my|me)\b/g);
+  const we = cnt(/\b(we|we're|we've|we'd|our|us)\b/g);
+  const iv = cnt(IVERB);
+  const nums = cnt(/\b\d[\d,.]*%?|\b(two|three|four|five|six|seven|eight|nine|ten|twenty|thirty|forty|fifty|hundred|thousand|half|double|twice|percent)\b/g);
+  const sents = t.split(/(?<=[.!?])\s+/).filter(x => x.trim());
+  const noPunct = sents.length <= 1 && words > 40;
+  const wc = s => (s.match(/[A-Za-z0-9']+/g) || []).length;
+  const firstS = sents.find((x, i) => wc(x) > 3 || i === sents.length - 1) || '';
+  const fw = wc(firstS);
+  const STOP = new Set('tell me about a an the time you your when what how why do did is are was were of to in on for and or with that this have has had did us our we i it'.split(' '));
+  const qw = ((q && q.q) || '').toLowerCase().match(/[a-z']+/g) || [];
+  const fl = firstS.toLowerCase();
+  const hook = /(example|the best|the short answer|biggest|most|hardest|proudest|yes|sure|one time|a time when|i'm|i am|i have|i like|i think|three reasons|two reasons|in one sentence)/.test(fl) || qw.some(w => w.length > 3 && !STOP.has(w) && fl.includes(w));
+  const long = sents.filter(s => wc(s) > 28).length;
+  const hedges = HEDGES.map(h => [h, cnt(new RegExp('\\b' + h + '\\b', 'g'))]).filter(x => x[1] > 0);
+  const logic = cnt(/\b(instead|option|options|rather than|chose|trade-off|could have|decided|because|the reason)\b/g);
+  const lesson = /(learn|lesson|now i|since then|looking back|next time|i still|taught me|what i do now)/i.test(t);
+  const ching = CHING.filter(([re]) => re.test(t)).map(x => x[1]);
+  const [lo, hi] = (q && q.t) || [70, 120];
+  const tsc = est >= lo && est <= hi ? 2 : (est >= lo * 0.7 && est <= hi * 1.25 ? 1 : 0);
+  return { words, est, timed: secs > 3, I, we, iv, nums, fw, hook, noPunct, long, hedges, logic, lesson, ching, tsc, lo, hi, sents: sents.length };
+}
+function guess(a) {
+  return {
+    headline: a.noPunct ? 1 : (a.fw <= 22 ? (a.hook ? 2 : 1) : a.fw <= 35 ? 1 : 0),
+    setup: 1,
+    actions: a.iv >= 4 && a.I >= a.we ? 2 : a.iv >= 2 ? 1 : 0,
+    number: a.nums > 0 ? 2 : 0,
+    logic: a.logic >= 2 ? 2 : a.logic === 1 ? 1 : 0,
+    lesson: a.lesson ? 2 : 0,
+    time: a.tsc
+  };
+}
+const total = sc => DATA.rubric.reduce((s, r) => s + (sc[r.k] || 0), 0);
+
+/* ---------- 记录与复习 ---------- */
+function best(id) { const a = S.att[id]; return a && a.length ? Math.max(...a.map(x => x.sc)) : null; }
+function boxUpdate(id, sc) {
+  const b = S.box[id] || { b: 0, due: 0 };
+  let nb = sc >= 13 ? Math.min(5, b.b + 2) : sc >= 11 ? Math.min(5, b.b + 1) : sc >= 9 ? Math.max(1, b.b) : 1;
+  const gap = [0, 1, 2, 4, 7, 14][nb];
+  S.box[id] = { b: nb, due: sod() + gap * DAY };
+}
+function dueList() { const end = sod() + DAY; return Object.keys(S.box).filter(id => S.box[id].due < end && Q(id)); }
+function bump() {
+  const d = today();
+  if (S.streak.d === d) return;
+  const y = new Date(Date.now() - DAY).toLocaleDateString('en-CA');
+  S.streak = { d, n: S.streak.d === y ? S.streak.n + 1 : 1 };
+}
+function record(id, sc, extra) {
+  const t = total(sc);
+  (S.att[id] = S.att[id] || []).push(Object.assign({ d: now(), sc: t }, extra || {}));
+  if (S.att[id].length > 8) S.att[id] = S.att[id].slice(-8);
+  boxUpdate(id, t);
+  S.xp += t + (extra && extra.ai != null ? 3 : 0);
+  bump(); stamps(); save();
+  return t;
+}
+function rankOf(xp) { let r = DATA.ranks[0]; DATA.ranks.forEach(x => { if (xp >= x[0]) r = x; }); return r; }
+function nextRank(xp) { return DATA.ranks.find(x => x[0] > xp); }
+
+/* ---------- 7 天任务判定 ---------- */
+function taskDone(d, i, t) {
+  if (t.q) return (S.att[t.q] || []).some(x => x.sc >= t.min);
+  if (t.game) return S.game.best >= t.game;
+  if (t.ladder) return (S.lad[t.ladder] || 0) >= t.layers;
+  if (t.mock) return S.mocks.some(m => m.id === t.mock && m.avg >= t.min);
+  return !!S.ticks[d + '-' + i];
+}
+function dayStat(day) { const n = day.tasks.filter((t, i) => taskDone(day.d, i, t)).length; return [n, day.tasks.length]; }
+function stamps() { DATA.days.forEach(day => { const [n, m] = dayStat(day); if (n === m && !S.stamp[day.d]) S.stamp[day.d] = today(); }); }
+function curDay() { const d = DATA.days.find(x => !S.stamp[x.d]); return d ? d.d : 7; }
+
+/* ---------- 面试间状态 ---------- */
+let R = { mode: 'free', cat: 'all', firm: 'all', q: null, queue: [], phase: 'ready', t0: 0, secs: 0, text: '', partial: '', listening: false, sc: null, an: null, ai: null, aiBusy: false, ref: 0, alt: false, hint: false, mock: null, chain: null, game: null };
+let tick = null;
+const RUN = 'bq.v1.run';
+function saveRun() { try { if (R.q && R.phase !== 'ready') TFstore.setItem(RUN, JSON.stringify({ q: R.q.id, text: R.text, at: now() })); } catch (e) {} }
+function clearRun() { try { TFstore.removeItem(RUN); } catch (e) {} }
+
+function poolFor(cat, firm) {
+  return DATA.questions.filter(q => (cat === 'all' || q.cat === cat) && (firm === 'all' || (q.tags || []).includes(firm) || (firm === 'trade' && q.cat === 'trade') || (firm === 'amzn' && q.cat === 'amzn')));
+}
+function pick(pool) {
+  if (!pool.length) pool = DATA.questions;
+  const due = dueList();
+  const d = pool.filter(q => due.includes(q.id));
+  if (d.length) return rnd(d);
+  const fresh = pool.filter(q => !S.att[q.id]);
+  if (fresh.length && Math.random() < 0.6) return rnd(fresh);
+  return rnd(pool);
+}
+function startQ(q, opts) {
+  stopTimer(); stopSpeak(); micStop();
+  Object.assign(R, { q, phase: 'ready', text: '', partial: '', secs: 0, sc: null, an: null, ai: null, aiBusy: false, ref: 0, alt: false, hint: false, showRef: false, chainQ: null }, opts || {});
+  clearRun();
+  go('room');
+}
+function beginAnswer(withMic) {
+  R.phase = 'answer'; R.t0 = now(); R.secs = 0;
+  stopSpeak();
+  if (withMic) micStart();
+  renderRoom();
+  startTimer();
+  const ta = $('#ans'); if (ta && !withMic) ta.focus();
+}
+function startTimer() { stopTimer(); tick = setInterval(() => { R.secs = (now() - R.t0) / 1000; paintTimer(); }, 250); }
+function stopTimer() { if (tick) clearInterval(tick); tick = null; }
+async function finishAnswer() {
+  await micStop();
+  stopTimer();
+  const ta = $('#ans'); if (ta) R.text = ta.value;
+  R.secs = (now() - R.t0) / 1000;
+  if (!R.text.trim() && R.secs < 5) { R.phase = 'ready'; renderRoom(); return; }
+  R.an = analyze(R.text, R.secs, R.chainQ || R.q);
+  R.sc = guess(R.an);
+  R.phase = 'review';
+  saveRun();
+  renderRoom();
+}
+
+/* ---------- AI ---------- */
+function factsFor(ids) { return (ids || []).map(ST).filter(Boolean).map(s => `- ${s.title}: ${s.facts.join('; ')}`).join('\n'); }
+function firmWord(q) { const t = q.tags || []; return q.cat === 'trade' || t.includes('trade') ? 'quantitative trading firm' : q.cat === 'amzn' || t.includes('amzn') ? 'company like Amazon (Leadership Principles interview)' : t.includes('meta') || q.cat === 'ds' ? 'tech company, data science team' : 'quant trading firm or big tech company'; }
+function gradePrompt(q, text, secs, an) {
+  return `You are a tough but fair interviewer at a ${firmWord(q)}, grading one behavioral answer.
+The candidate is practicing with fictional scenarios.
+Fictional details for the exercise:
+${factsFor(q.st) || '- (none given)'}
+
+Question: "${q.q}"${q.lp ? ` (Amazon Leadership Principle: ${q.lp})` : ''}
+Answer (${secs > 3 ? Math.round(secs) + ' seconds' : 'untimed'}, ${an.words} words):
+"""
+${text}
+"""
+
+Score each item 0, 1 or 2:
+- headline: the first sentence directly answers the question
+- setup: the context is short (1-3 sentences)
+- actions: two or three specific actions by "I", with reasons
+- number: the result includes a concrete number
+- logic: he names an option he considered and why he chose differently
+- lesson: he ends with a lesson and links it to the job
+- time: ${an.lo}-${an.hi} seconds = 2; somewhat outside = 1; far outside = 0 (if untimed, assume 140 words per minute)
+
+Then:
+- verdict: one short sentence in Chinese.
+- fixes: at most 3, most valuable first. Each must be a habit or an English pattern he can reuse in many answers, not a one-off detail. Explain in Chinese and include the English pattern to use.
+- rewrites: up to 2 of his weakest sentences, rewritten in simple spoken English: short sentences, common words, sounds like a real graduate student, nothing fancy.
+- risk: in Chinese, any claim that sounds vague, too good, or hard to defend under follow-up. Empty string if none.
+- follow_up: the one follow-up question you would ask next, aimed at the vaguest or most impressive claim. Under 25 words.
+
+Reply with JSON only, no markdown:
+{"scores":{"headline":0,"setup":0,"actions":0,"number":0,"logic":0,"lesson":0,"time":0},"verdict":"","fixes":[""],"rewrites":[{"from":"","to":""}],"risk":"","follow_up":""}`;
+}
+function parseJSON(t) {
+  if (t && typeof t === 'object') return t;
+  t = String(t || ''); const a = t.indexOf('{'), b = t.lastIndexOf('}');
+  if (a < 0 || b < a) throw new Error('no json');
+  return JSON.parse(t.slice(a, b + 1));
+}
+async function askAI(input) {
+  const s = cap.sample;
+  if (!s) throw { code: 'none' };
+  const r = await s(input, { modelTier: 'default' });
+  return r && r.text != null ? r.text : String(r || '');
+}
+async function aiGrade() {
+  const q = R.chainQ || R.q;
+  if (!cap.sample || R.aiBusy) return;
+  R.aiBusy = true; R.ai = null; renderRoom();
+  try {
+    const txt = await askAI(gradePrompt(q, R.text, R.secs, R.an));
+    const j = parseJSON(txt);
+    const sc = {}; DATA.rubric.forEach(r => { const v = Number(j.scores && j.scores[r.k]); sc[r.k] = v >= 0 && v <= 2 ? Math.round(v) : 0; });
+    R.ai = { sc, verdict: String(j.verdict || ''), fixes: (j.fixes || []).map(String).filter(Boolean).slice(0, 3), rewrites: (j.rewrites || []).filter(x => x && x.to).slice(0, 2), risk: String(j.risk || ''), fu: String(j.follow_up || '') };
+  } catch (e) {
+    const code = e && e.code;
+    R.ai = { err: code === 'rate_limited' ? '请求太频繁，过一会儿再点' : code === 'not_granted' ? '没有授权 AI，先用自评' : 'AI 这次没给出可读的结果，再点一次或先自评' };
+    if (code === 'not_granted') { cap.sample = null; paintCaps(); }
+  }
+  R.aiBusy = false; renderRoom();
+}
+
+/* ---------- 追问拆台 ---------- */
+function openerFor(sid) {
+  const qs = DATA.questions.filter(q => (q.st || []).includes(sid));
+  return qs.find(q => q.st[0] === sid && ['core', 'amzn', 'trade', 'ds'].includes(q.cat)) || qs[0] || Q('c3');
+}
+function chainPrompt(ch) {
+  const s = ch.sid ? ST(ch.sid) : null;
+  return `You are an Amazon-style "Bar Raiser" interviewer testing whether a candidate's story is real and deep. You will ask exactly 5 follow-up questions, one per turn. Each one digs one level deeper into his LAST answer: what exactly HE did or said, specific numbers, options he rejected, what other people thought, what went wrong, what he would change. Never accept a vague answer: if his last answer was vague, press on the same point. Plain English, under 25 words. Output only the question.
+After his answer to your 5th question, do not ask more. Reply with "FINAL:" and then JSON {"survived":N,"weak":"(Chinese) where the story first got thin","advice":"(Chinese) what to prepare next time"}, where N (0-5) is the number of follow-up layers he answered with specific, consistent detail before the first weak answer.
+${s ? `Fictional exercise:\n${s.facts.map(f => '- ' + f).join('\n')}\n` : ''}
+Opening question: "${ch.open.q}"
+His answer:
+"""
+${ch.ans[0]}
+"""`;
+}
+function startChain(sid, fromReview) {
+  stopTimer(); stopSpeak(); micStop();
+  const open = fromReview ? R.q : openerFor(sid);
+  const s = sid ? ST(sid) : null;
+  const ch = { sid, open, step: 0, qs: [open.q], ans: [], useAI: !!cap.sample, msgs: [], holds: [], done: false, final: null, busy: false, err: '' };
+  R.chain = ch; R.mock = null;
+  Object.assign(R, { mode: 'chain', q: open, chainQ: null, text: '', partial: '', sc: null, an: null, ai: null });
+  if (fromReview && R.lastText) { ch.ans.push(R.lastText); return nextLayer(); }
+  R.phase = 'ready'; go('room');
+}
+function ladderQs(ch) { const s = ch.sid ? ST(ch.sid) : null; return s && s.ladder.length ? s.ladder.map(x => x[0]).concat(DATA.pushers).slice(0, 5) : DATA.pushers.slice(0, 5); }
+async function nextLayer() {
+  const ch = R.chain; if (!ch) return;
+  ch.step = ch.ans.length;
+  if (ch.useAI) {
+    ch.busy = true; ch.err = ''; R.phase = 'wait'; go('room');
+    try {
+      if (!ch.msgs.length) ch.msgs = [{ role: 'user', content: chainPrompt(ch) }];
+      else ch.msgs.push({ role: 'user', content: ch.ans[ch.ans.length - 1] + (ch.ans.length === 6 ? '\n\n(That was my answer to your 5th question.)' : '') });
+      const txt = (await askAI(ch.msgs)).trim();
+      ch.msgs.push({ role: 'assistant', content: txt });
+      if (/^FINAL:/i.test(txt) || ch.ans.length >= 6) {
+        let f = null; try { f = parseJSON(txt.replace(/^FINAL:/i, '')); } catch (e) { f = { survived: 0, weak: '', advice: txt }; }
+        ch.final = { survived: Math.max(0, Math.min(5, Number(f.survived) || 0)), weak: String(f.weak || ''), advice: String(f.advice || '') };
+        endChain(ch.final.survived);
+      } else { ch.qs.push(txt.replace(/^["']|["']$/g, '')); R.phase = 'ready'; }
+    } catch (e) {
+      ch.useAI = false; ch.err = 'AI 追问断了，改用题库里的追问梯子继续';
+      ch.qs.push(ladderQs(ch)[ch.qs.length - 1] || DATA.pushers[0]); R.phase = 'ready';
+    }
+    ch.busy = false; go('room'); return;
+  }
+  const lq = ladderQs(ch);
+  if (ch.qs.length - 1 >= lq.length || ch.qs.length > 5) { endChain(countHolds(ch)); go('room'); return; }
+  ch.qs.push(lq[ch.qs.length - 1]); R.phase = 'ready'; go('room');
+}
+function countHolds(ch) { let n = 0; for (const h of ch.holds) { if (h) n++; else break; } return n; }
+function endChain(n) {
+  const ch = R.chain; ch.done = true; R.phase = 'done';
+  if (ch.sid) S.lad[ch.sid] = Math.max(S.lad[ch.sid] || 0, n);
+  S.xp += n * 4; bump(); stamps(); save();
+}
+
+/* ---------- 模拟面试 ---------- */
+function startMock(id) {
+  const m = DATA.mocks.find(x => x.id === id);
+  let qs = m.qs.slice();
+  if (!qs.length) qs = ['o1'].concat(shuffle(DATA.questions.filter(q => q.cat === 'hard' && q.id !== 'h15' && q.id !== 'h8')).slice(0, 3).map(q => q.id), shuffle(DATA.questions.filter(q => q.cat === 'core')).slice(0, 2).map(q => q.id), ['l3']);
+  R.mock = { id, name: m.name, qs, i: 0, res: [] }; R.chain = null;
+  startQ(Q(qs[0]), { mode: 'mock' });
+}
+function mockNext() {
+  const m = R.mock; const q = R.q;
+  const t = record(q.id, R.sc, { w: R.an.words, s: Math.round(R.secs) });
+  m.res.push({ id: q.id, sc: t, s: Math.round(R.secs) });
+  try { S.last[q.id] = R.text.slice(0, 2000); } catch (e) {}
+  m.i++;
+  if (m.i >= m.qs.length) {
+    const avg = m.res.reduce((s, x) => s + x.sc, 0) / m.res.length;
+    m.avg = Math.round(avg * 10) / 10;
+    if (m.id !== 'daily') { S.mocks.push({ d: now(), id: m.id, avg: m.avg }); if (S.mocks.length > 30) S.mocks = S.mocks.slice(-30); }
+    stamps(); save(); R.phase = 'mockdone'; clearRun(); go('room'); return;
+  }
+  startQ(Q(m.qs[m.i]), { mode: 'mock' });
+}
+
+/* ---------- 选故事小游戏 ---------- */
+function startGame() {
+  stopTimer(); stopSpeak(); micStop();
+  const pool = shuffle(DATA.questions.filter(q => q.st && q.st.length && ['core', 'amzn', 'trade', 'ds', 'hard'].includes(q.cat))).slice(0, 20);
+  R.game = { pool, i: 0, right: 0, opts: [], picked: null, t0: 0, left: 10 };
+  R.mode = 'game'; R.chain = null; R.mock = null; R.phase = 'game';
+  gameRound(); go('room');
+}
+function gameRound() {
+  const g = R.game; const q = g.pool[g.i];
+  const right = q.st.filter(ST);
+  const others = shuffle(DATA.stories.filter(s => !right.includes(s.id))).slice(0, 5 - Math.min(2, right.length));
+  g.opts = shuffle(right.slice(0, 2).map(ST).concat(others));
+  g.picked = null;
+  gameTick();
+}
+function gameTick() {
+  const g = R.game; g.t0 = now(); g.left = 10;
+  stopTimer();
+  tick = setInterval(() => {
+    if (view !== 'room' || R.mode !== 'game') { stopTimer(); return; }
+    g.left = 10 - (now() - g.t0) / 1000;
+    const el = $('#gleft'); if (el) { el.textContent = Math.max(0, Math.ceil(g.left)) + ' 秒'; el.style.setProperty('--p', Math.max(0, g.left / 10)); }
+    if (g.left <= 0 && g.picked == null) { g.picked = '__timeout'; stopTimer(); renderRoom(); }
+  }, 100);
+}
+function gamePick(id) {
+  const g = R.game; if (g.picked != null) return;
+  g.picked = id; stopTimer();
+  if (g.pool[g.i].st.includes(id)) g.right++;
+  renderRoom();
+}
+function gameNext() {
+  const g = R.game; g.i++;
+  if (g.i >= g.pool.length) {
+    S.game.plays++; S.game.best = Math.max(S.game.best, g.right); S.xp += g.right; bump(); stamps(); save();
+    R.phase = 'gamedone'; renderRoom(); return;
+  }
+  gameRound(); renderRoom();
+}
+
+/* ---------- 路由 ---------- */
+let view = 'today';
+const VIEWS = ['today', 'room', 'stories', 'bank', 'phrases', 'rules', 'stats'];
+let storyOpen = null, bankCat = 'all', bankFirm = 'all', bankOpen = null, dayOpen = null;
+function go(v) { if (tfRoute.hash !== '#' + v) tfRoute.hash = v; else route(); }
+function route() {
+  const h = (tfRoute.hash || '').slice(1);
+  view = VIEWS.includes(h) ? h : 'today';
+  $$('#tabs a').forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + view));
+  ({ today: renderToday, room: renderRoom, stories: renderStories, bank: renderBank, phrases: renderPhrases, rules: renderRules, stats: renderStats })[view]();
+  paintTop();
+}
+function paintTop() {
+  const r = rankOf(S.xp), n = nextRank(S.xp);
+  $('#rank').innerHTML = `<b>${esc(r[1])}</b><span>${S.xp} XP${n ? ' · 距 ' + esc(n[1]) + ' 还差 ' + (n[0] - S.xp) : ''}</span><span>连续 ${S.streak.n || 0} 天</span>`;
+}
+function toast(m) { const t = $('#toast'); t.textContent = m; t.classList.add('show'); clearTimeout(t._h); t._h = setTimeout(() => t.classList.remove('show'), 2600); }
+const V = () => $('#view');
+
+/* ---------- 今天 ---------- */
+function renderToday() {
+  const cd = dayOpen || curDay();
+  const due = dueList();
+  const cards = DATA.days.map(day => {
+    const [n, m] = dayStat(day);
+    const st = S.stamp[day.d];
+    return `<button class="dcard ${day.d === cd ? 'sel' : ''} ${st ? 'passed' : ''}" data-act="day" data-v="${day.d}">
+      <span class="dn">Day ${day.d}</span><span class="dt">${esc(day.name)}</span>
+      <span class="dots">${day.tasks.map((t, i) => `<i class="${taskDone(day.d, i, t) ? 'on' : ''}"></i>`).join('')}</span>
+      <span class="dc">${n}/${m}</span>${st ? `<span class="stamp">PASSED<small>${esc(st)}</small></span>` : ''}</button>`;
+  }).join('');
+  const day = DATA.days.find(x => x.d === cd);
+  const tasks = day.tasks.map((t, i) => {
+    const ok = taskDone(day.d, i, t);
+    let btn = '';
+    if (t.q) btn = `<button class="btn sm" data-act="practice" data-v="${t.q}">去练</button>`;
+    else if (t.go) btn = `<button class="btn sm ghost" data-act="go" data-v="${t.go}">打开</button><button class="btn sm ghost" data-act="tick" data-v="${day.d}-${i}">${ok ? '取消勾选' : '做完了'}</button>`;
+    else if (t.game) btn = `<button class="btn sm" data-act="game">开始</button>`;
+    else if (t.ladder) btn = `<button class="btn sm" data-act="chain" data-v="${t.ladder}">开始</button>`;
+    else if (t.mock) btn = `<button class="btn sm" data-act="mock" data-v="${t.mock}">开始</button>`;
+    const bs = t.q ? best(t.q) : null;
+    return `<li class="${ok ? 'ok' : ''}"><span class="ck">${ok ? '✓' : ''}</span><span class="tt">${esc(t.t)}${bs != null ? ` <em>最高 ${bs}</em>` : ''}${t.ladder ? ` <em>最高 ${S.lad[t.ladder] || 0} 层</em>` : ''}${t.game ? ` <em>最高 ${S.game.best}/20</em>` : ''}</span><span class="tb">${btn}</span></li>`;
+  }).join('');
+  V().innerHTML = `
+  <section class="band hero">
+    <div class="hero-t"><h1>七天把故事讲成「扛得住追问」的</h1><p>每道题：先听题 → 不看提示直接答 → 自动体检 + 打分 → 看范答 → 被追问。分数低的题会按间隔回来，直到你稳定过线。</p></div>
+    <div class="days scroll">${cards}</div>
+  </section>
+  <section class="band two">
+    <div class="panel"><h2>Day ${day.d} · ${esc(day.name)}</h2><p class="goal">${esc(day.goal)}</p><ul class="tasks">${tasks}</ul></div>
+    <div class="panel side">
+      <h3>今日 10 分钟</h3>
+      <p>1 道到期复习 + 1 道最弱 + 1 道没练过的。每天都能做，不占 7 天进度。</p>
+      <button class="btn big" data-act="daily">开始 3 题</button>
+      <p class="small">${due.length ? `今天有 <b>${due.length}</b> 道题到期复习` : '今天没有到期复习的题'}</p>
+      <h3>平台状态</h3><div id="caps" class="caps"></div>
+      <p class="small">示例均为虚构。请用自己的经历练习，进度保留在本机。</p>
+    </div>
+  </section>`;
+  paintCaps();
+}
+
+/* ---------- 面试间 ---------- */
+function renderRoom() {
+  if (R.mode === 'game') return renderGame();
+  if (R.phase === 'mockdone') return renderMockDone();
+  const ch = R.chain;
+  if (!R.q) { R.q = pick(poolFor(R.cat, R.firm)); }
+  const q = ch ? { id: R.q.id, q: ch.qs[ch.qs.length - 1] || R.q.q, cat: R.q.cat, tags: R.q.tags, st: R.q.st, t: ch.qs.length > 1 ? [15, 60] : R.q.t, lp: ch.qs.length > 1 ? null : R.q.lp } : R.q;
+  R.chainQ = ch && ch.qs.length > 1 ? q : null;
+  const modes = `<div class="modes scroll">
+    <button class="chip ${R.mode === 'free' ? 'on' : ''}" data-act="mode" data-v="free">随机抽题</button>
+    <button class="chip ${R.mode === 'due' ? 'on' : ''}" data-act="mode" data-v="due">到期复习 ${dueList().length || ''}</button>
+    <button class="chip ${R.mode === 'mock' ? 'on' : ''}" data-act="mode" data-v="mockpick">模拟面试</button>
+    <button class="chip ${R.mode === 'chain' ? 'on' : ''}" data-act="mode" data-v="chainpick">追问拆台</button>
+    <button class="chip" data-act="game">选故事小游戏</button></div>`;
+  let filt = '';
+  if (R.mode === 'free') filt = `<div class="filt scroll">${['all', ...Object.keys(DATA.cats)].map(c => `<button class="chip sm ${R.cat === c ? 'on' : ''}" data-act="cat" data-v="${c}">${c === 'all' ? '全部' : esc(DATA.cats[c])}</button>`).join('')}<span class="sep"></span>${[['all', '所有公司'], ['trade', '交易'], ['amzn', '亚马逊'], ['meta', 'Meta']].map(([k, n]) => `<button class="chip sm ${R.firm === k ? 'on' : ''}" data-act="firm" data-v="${k}">${n}</button>`).join('')}</div>`;
+  if (R.mode === 'mockpick') return renderMockPick(modes);
+  if (R.mode === 'chainpick') return renderChainPick(modes);
+
+  const prog = R.mock ? `<div class="prog">模拟面试 · ${esc(R.mock.name)} · 第 ${R.mock.i + 1}/${R.mock.qs.length} 题</div>` : ch ? `<div class="prog">追问拆台${ch.sid ? ' · ' + esc(ST(ch.sid).title) : ''} · ${ch.qs.length === 1 ? '开场题' : '第 ' + (ch.qs.length - 1) + '/5 层追问'}${ch.useAI ? ' · AI 面试官' : ' · 追问梯子'}</div>` : '';
+  const tag = `<span class="qtag">${esc(DATA.cats[q.cat] || '')}${q.lp ? ' · ' + esc(q.lp) : ''}</span>`;
+  const bs = !ch && best(q.id);
+  const hint = R.hint && !ch ? `<div class="hint"><p><b>考什么：</b>${esc(R.q.why || '')}</p>${(R.q.st || []).length ? `<p><b>推荐故事：</b>${R.q.st.map(id => esc(ST(id).title) + '（' + esc(ST(id).zh) + '）').join('；')}</p>` : ''}</div>` : '';
+  const [lo, hi] = q.t || [70, 120];
+  const chainLog = ch && ch.qs.length > 1 ? `<details class="log"><summary>前面的问答（${ch.ans.length}）</summary>${ch.ans.map((a, i) => `<p><b>Q${i ? i : ''}：</b>${esc(ch.qs[i])}</p><p class="mine">${esc(a)}</p>`).join('')}</details>` : '';
+
+  let body = '';
+  if (R.phase === 'wait') body = `<div class="panel wait"><div class="spin"></div><p>面试官在想下一个追问…</p></div>`;
+  else if (R.phase === 'done' && ch) body = renderChainDone();
+  else if (R.phase === 'ready') body = `<div class="act">
+      <button class="btn big" data-act="begin" data-v="0">开始作答（打字）</button>
+      ${cap.dict || (SR && !inFrame) ? `<button class="btn big red" data-act="begin" data-v="1">开始作答（说英文）</button>` : ''}
+      ${!ch && !R.mock ? `<button class="btn ghost" data-act="hint">${R.hint ? '收起提示' : '先看提示'}</button><button class="btn ghost" data-act="skip">换一题</button>` : ''}
+    </div><p class="small">刻意练习的顺序：先不看提示直接答，答完再看范答。说出声比打字有用十倍。</p>`;
+  else if (R.phase === 'answer') body = `<div class="answering">
+      <textarea id="ans" rows="8" placeholder="边说边转写，或者直接打字。按 Ctrl+Enter 结束。">${esc(R.text)}</textarea>
+      <p id="partial" class="partial"></p>
+      <div class="act">${cap.dict || (SR && !inFrame) ? `<button id="mic" class="btn red" data-act="mic">语音作答</button>` : ''}<button class="btn big" data-act="finish">结束作答</button><button class="btn ghost" data-act="cancel">放弃这次</button></div></div>`;
+  else if (R.phase === 'review') body = renderReview(q);
+
+  V().innerHTML = `<section class="band room">
+    ${modes}${filt}
+    <div class="stage">
+      <div class="qcol">
+        ${prog}
+        <article class="card qcard">
+          <div class="qtop">${tag}${bs != null && bs !== false ? `<span class="qbest">最高 ${bs}/14</span>` : ''}</div>
+          <h2 class="qtext">${esc(q.q)}</h2>
+          <div class="qtools"><button class="ico" data-act="say" aria-label="朗读题目"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/></svg>听题</button><span class="small">目标 ${lo}–${hi} 秒</span></div>
+          ${hint}
+        </article>
+        ${chainLog}
+        ${ch && ch.err ? `<p class="warn">${esc(ch.err)}</p>` : ''}
+      </div>
+      <div class="tcol">
+        <div class="onair ${R.phase === 'answer' ? 'live' : ''}"><span class="lamp">ON AIR</span><span id="clock" class="clock">${fmt(R.secs)}</span></div>
+        <div class="scale" id="scale">${scaleHTML(lo, hi)}<i id="needle" class="needle"></i></div>
+      </div>
+    </div>
+    ${body}
+  </section>`;
+  paintTimer();
+  const ta = $('#ans');
+  if (ta) {
+    ta.addEventListener('input', () => { R.text = ta.value; saveRun(); });
+    ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); finishAnswer(); } });
+  }
+  paintMic(); paintPartial();
+}
+function scaleHTML(lo, hi) {
+  const max = hi * 1.5;
+  const p = x => Math.min(100, x / max * 100).toFixed(1) + '%';
+  return `<span class="z z0" style="left:0;width:${p(lo * 0.7)}"></span><span class="z z1" style="left:${p(lo * 0.7)};width:calc(${p(lo)} - ${p(lo * 0.7)})"></span><span class="z z2" style="left:${p(lo)};width:calc(${p(hi)} - ${p(lo)})"></span><span class="z z3" style="left:${p(hi)};width:calc(${p(hi * 1.25)} - ${p(hi)})"></span><span class="z z4" style="left:${p(hi * 1.25)};right:0"></span><b style="left:${p(lo)}">${lo}s</b><b style="left:${p(hi)}">${hi}s</b><em style="left:0">太短</em><em style="left:calc((${p(lo)} + ${p(hi)}) / 2);transform:translateX(-50%)">刚好</em><em style="right:0">太长</em>`;
+}
+function paintTimer() {
+  const c = $('#clock'); if (c) c.textContent = fmt(R.secs);
+  const n = $('#needle'); if (!n) return;
+  const q = R.chainQ || R.q; const [, hi] = (q && q.t) || [70, 120];
+  n.style.left = Math.min(100, R.secs / (hi * 1.5) * 100) + '%';
+}
+function renderReview(q) {
+  const a = R.an, sc = R.sc, t = total(sc);
+  const chips = [];
+  chips.push(`<span class="m"><b>${a.timed ? fmt(a.est) : '约 ' + fmt(a.est)}</b>时长</span>`);
+  chips.push(`<span class="m"><b>${a.words}</b>词</span>`);
+  chips.push(`<span class="m ${a.we > a.I ? 'bad' : ''}"><b>${a.I} : ${a.we}</b>I : we</span>`);
+  chips.push(`<span class="m ${a.nums ? '' : 'bad'}"><b>${a.nums}</b>数字</span>`);
+  chips.push(`<span class="m ${a.fw > 25 ? 'bad' : ''}"><b>${a.noPunct ? '–' : a.fw}</b>首句词数</span>`);
+  chips.push(`<span class="m ${a.long ? 'bad' : ''}"><b>${a.long}</b>超长句</span>`);
+  const notes = [];
+  if (!a.words) notes.push('没有收到文字。语音没转写成功的话，把关键句打进来再结束。');
+  if (a.noPunct) notes.push('转写没有标点，"先答"那一项请你自己判断。');
+  if (a.we > a.I) notes.push('we 比 I 多：面试官会追问"那你做了什么"。把动作句主语换成 I。');
+  if (!a.nums) notes.push('结果里没有数字。哪怕是"about 20 hours""3 out of 5"也比没有强。');
+  if (a.fw > 25) notes.push('第一句太长，多半是从背景讲起的。第一句只说结论：The best example is …');
+  if (!a.lesson) notes.push('没有收尾。最后一句用 What I learned is … / I still … 落到工作上。');
+  if (a.est > a.hi * 1.25) notes.push('太长了。删背景，别删动作。');
+  if (a.est < a.lo * 0.7 && a.words) notes.push('太短了。多半是动作讲少了：I did three things…');
+  a.hedges.filter(([h, n]) => n >= 2 || ['um', 'uh', 'maybe', 'i guess', 'kind of', 'sort of'].includes(h)).forEach(([h, n]) => notes.push(`口头禅 "${h}" ×${n}`));
+  a.ching.forEach(c => notes.push('中式表达：' + c));
+  const rd = r => r.k === 'time' ? `这题目标 ${a.lo}–${a.hi} 秒 = 2 分；稍微超出 = 1 分` : r.d;
+  const rub = DATA.rubric.map(r => `<div class="ru"><span class="rk">${esc(r.zh)}</span><span class="seg">${[0, 1, 2].map(v => `<button class="${sc[r.k] === v ? 'on' : ''}" data-act="score" data-k="${r.k}" data-v="${v}" aria-label="${esc(r.zh)} ${v} 分">${v}</button>`).join('')}</span><span class="rd">${esc(rd(r))}</span></div>`).join('');
+  const ai = R.ai;
+  const isLayer = R.chain && R.chain.qs.length > 1;
+  let aiBox = '';
+  if (cap.sample && !R.chain) {
+    if (R.aiBusy) aiBox = `<div class="panel aibox"><div class="spin"></div><p>AI 面试官在打分…</p></div>`;
+    else if (ai && ai.err) aiBox = `<div class="panel aibox"><p class="warn">${esc(ai.err)}</p><button class="btn sm" data-act="ai">再试一次</button></div>`;
+    else if (ai) aiBox = `<div class="panel aibox"><h3>AI 面试官：${total(ai.sc)}/14</h3><p class="verdict">${esc(ai.verdict)}</p>
+      <div class="aisc">${DATA.rubric.map(r => `<span>${esc(r.zh)} <b>${ai.sc[r.k]}</b></span>`).join('')}</div>
+      ${ai.fixes.length ? `<h4>最值钱的改法</h4><ol>${ai.fixes.map(f => `<li>${esc(f)}</li>`).join('')}</ol>` : ''}
+      ${ai.rewrites.length ? `<h4>换个说法</h4>${ai.rewrites.map(r => `<p class="rw"><s>${esc(r.from)}</s><br>${esc(r.to)} <button class="ico sm" data-act="saytext" data-v="${esc(r.to)}">听</button></p>`).join('')}` : ''}
+      ${ai.risk ? `<h4>追问风险</h4><p>${esc(ai.risk)}</p>` : ''}
+      <div class="act"><button class="btn sm ghost" data-act="useai">用 AI 的分数</button>${ai.fu && !R.chain ? `<button class="btn sm red" data-act="aichain">接受追问："${esc(ai.fu)}"</button>` : ''}</div></div>`;
+    else aiBox = `<div class="panel aibox"><p>想要更狠的反馈：</p><button class="btn" data-act="ai">请 AI 面试官打分</button></div>`;
+  }
+  const ch = R.chain;
+  let next = '';
+  if (R.mock) next = `<button class="btn big" data-act="mocknext">${R.mock.i + 1 >= R.mock.qs.length ? '交卷，看成绩' : '保存，下一题'}</button>`;
+  else if (ch) {
+    const lq = ladderQs(ch), layer = ch.qs.length - 1;
+    const hintA = !ch.useAI && ch.sid && layer >= 1 && ST(ch.sid).ladder[layer - 1] && ST(ch.sid).ladder[layer - 1][0] === ch.qs[layer] ? ST(ch.sid).ladder[layer - 1][1] : '';
+    next = ch.useAI ? `<button class="btn big" data-act="chainnext">交给面试官，下一层</button>`
+      : (layer === 0 ? `<button class="btn big" data-act="chainnext">进入第 1 层追问</button>` :
+        `${hintA ? `<div class="panel ref"><h4>参考答法</h4><p>${fillHTML(ch.sid, hintA)}</p></div>` : ''}<p class="small">你刚才的回答里，有没有只有亲历者才说得出的具体细节？前后一致吗？</p><button class="btn big" data-act="hold" data-v="1">扛住了</button><button class="btn big red" data-act="hold" data-v="0">穿帮了</button>`);
+  } else next = `<button class="btn big" data-act="save">保存这次</button><button class="btn big ghost" data-act="retry">再答一次</button>`;
+  const extra = !R.mock && !ch ? `<div class="act"><button class="btn ghost" data-act="nextq">不保存，下一题</button>${(R.q.st || []).length ? `<button class="btn ghost" data-act="chainfrom">用这个回答进追问拆台</button>` : ''}</div>` : '';
+  return `<div class="review">
+    <div class="panel"><h3>你的回答</h3><p class="mine">${esc(R.text) || '（空）'}</p></div>
+    <div class="panel"><h3>自动体检</h3><div class="metrics">${chips.join('')}</div>${notes.length ? `<ul class="notes">${notes.map(n => `<li>${esc(n)}</li>`).join('')}</ul>` : '<p>结构上没看出明显问题。</p>'}</div>
+    ${isLayer ? '' : `<div class="panel score"><h3>打分 <b class="tot ${t >= 11 ? 'pass' : ''}">${t}/14</b> <small>11 分过线 · 已按自动体检初判，点数字改</small></h3>${rub}</div>`}
+    ${aiBox}
+    ${!ch ? refBox(R.q) : ''}
+    <div class="act sticky">${next}</div>${extra}
+  </div>`;
+}
+function refBox(q) {
+  if (q.ans) {
+    const showAlt = R.alt && q.alt;
+    const a = showAlt ? q.alt : q.ans;
+    return `<details class="panel ref" ${R.showRef ? 'open' : ''}><summary>参考答案${q.alt ? (showAlt ? ' · ' + esc(q.altName) : ' · 交易版') : ''}</summary>
+      ${q.alt ? `<button class="chip sm" data-act="alt">${showAlt ? '看交易版' : '看' + esc(q.altName)}</button>` : ''}
+      ${ansHTML(nsOf(q), a)}
+      <div class="act"><button class="ico" data-act="sayans" data-v="q">听范答</button></div>
+      ${fillForm(nsOf(q), [ansText(q.ans), q.alt ? ansText(q.alt) : ''])}</details>`;
+  }
+  if (q.st && q.st.length) {
+    const sid = q.st[Math.min(R.ref, q.st.length - 1)]; const s = ST(sid);
+    return `<details class="panel ref" ${R.showRef ? 'open' : ''}><summary>参考答案 · 用「${esc(s.title)}」</summary>
+      ${q.st.length > 1 ? `<div class="filt">${q.st.map((id, i) => `<button class="chip sm ${i === R.ref ? 'on' : ''}" data-act="ref" data-v="${i}">${esc(ST(id).title)}</button>`).join('')}</div>` : ''}
+      ${ansHTML(sid, s.answer)}
+      <div class="act"><button class="ico" data-act="sayans" data-v="s">听范答</button><button class="btn sm ghost" data-act="openstory" data-v="${sid}">去故事库填空</button></div></details>`;
+  }
+  return '';
+}
+function renderChainDone() {
+  const ch = R.chain, f = ch.final;
+  const n = f ? f.survived : countHolds(ch);
+  return `<div class="panel done"><h3>扛住了 ${n}/5 层</h3>
+    ${f ? `${f.weak ? `<p><b>最先露馅：</b>${esc(f.weak)}</p>` : ''}${f.advice ? `<p><b>下次补：</b>${esc(f.advice)}</p>` : ''}` : `<p>${n >= 4 ? '这个故事能扛住真面试的追问了。' : '露馅的那一层，回故事库把细节填实，再来一次。'}</p>`}
+    <details class="log" open><summary>完整问答</summary>${ch.ans.map((a, i) => `<p><b>${i ? '追问 ' + i : '开场'}：</b>${esc(ch.qs[i])}</p><p class="mine">${esc(a)}</p>`).join('')}</details>
+    <div class="act">${ch.sid ? `<button class="btn" data-act="chain" data-v="${ch.sid}">这个故事再来一次</button><button class="btn ghost" data-act="openstory" data-v="${ch.sid}">回故事库补细节</button>` : ''}<button class="btn ghost" data-act="mode" data-v="free">回到随机抽题</button></div></div>`;
+}
+function renderMockPick(modes) {
+  V().innerHTML = `<section class="band room">${modes}<h2>模拟面试</h2><p>按真实顺序连着答，中间不看提示。每题答完快速打分，最后出总成绩。</p>
+    <div class="mocks">${DATA.mocks.map(m => { const h = S.mocks.filter(x => x.id === m.id); const b = h.length ? Math.max(...h.map(x => x.avg)) : null; return `<button class="card mcard" data-act="mock" data-v="${m.id}"><b>${esc(m.name)}</b><span>${m.qs.length ? m.qs.map(id => esc(Q(id).q)).join('<br>') : '自我介绍 + 3 道高压题 + 2 道通用题 + 反问，每次随机'}</span><em>${b != null ? '最高平均 ' + b : '还没做过'}</em></button>`; }).join('')}</div></section>`;
+}
+function renderMockDone() {
+  const m = R.mock;
+  V().innerHTML = `<section class="band room"><div class="panel done"><h2>模拟面试 · ${esc(m.name)}：平均 ${m.avg}/14</h2>
+    <table class="tbl"><thead><tr><th>题目</th><th>分</th><th>时长</th></tr></thead><tbody>${m.res.map(x => `<tr><td>${esc(Q(x.id).q)}</td><td class="num ${x.sc >= 11 ? 'pass' : 'low'}">${x.sc}</td><td class="num">${fmt(x.s)}</td></tr>`).join('')}</tbody></table>
+    <p>${m.avg >= 11 ? '过线。' : '没过线的题已经进了复习队列，明天会再出现。'}${m.res.some(x => x.s > 150) ? ' 有题超过 150 秒，真面试里会被打断。' : ''}</p>
+    <div class="act"><button class="btn" data-act="mock" data-v="${m.id}">再来一场</button><button class="btn ghost" data-act="mode" data-v="free">回到随机抽题</button></div></div></section>`;
+}
+function renderChainPick(modes) {
+  V().innerHTML = `<section class="band room">${modes}<h2>追问拆台</h2><p>先答开场题，然后连续 5 层追问，一层比一层深。${cap.sample ? 'AI 面试官会盯着你最含糊的地方追。' : '离线时用故事库里写好的追问梯子，每层答完对照参考答法，自己判断扛没扛住。'}编的故事一般在第 2–3 层穿帮，真的故事细节越多越能扛。</p>
+    <div class="mocks">${DATA.stories.filter(s => s.ladder.length >= 2).map(s => `<button class="card mcard" data-act="chain" data-v="${s.id}"><b>${esc(s.title)}</b><span>${esc(s.zh)}</span><em>${S.lad[s.id] != null ? '最高扛住 ' + S.lad[s.id] + ' 层' : '还没试过'}</em></button>`).join('')}</div></section>`;
+}
+function renderGame() {
+  const g = R.game;
+  if (!g) { R.mode = 'free'; return renderRoom(); }
+  if (R.phase !== 'gamedone' && g.picked == null && !tick) gameTick();
+  if (R.phase === 'gamedone') {
+    V().innerHTML = `<section class="band room"><div class="panel done"><h2>选故事：${g.right}/20</h2><p>${g.right >= 16 ? '过线。看到题，你已经知道该掏哪张牌了。' : '16 分过线。错的那几题，回题库看推荐故事。'}最高 ${S.game.best}/20。</p><div class="act"><button class="btn" data-act="game">再来一局</button><button class="btn ghost" data-act="mode" data-v="free">回到随机抽题</button></div></div></section>`;
+    return;
+  }
+  const q = g.pool[g.i];
+  const done = g.picked != null;
+  V().innerHTML = `<section class="band room">
+    <div class="prog">选故事小游戏 · 第 ${g.i + 1}/20 题 · 答对 ${g.right}</div>
+    <article class="card qcard"><div class="qtop"><span class="qtag">${esc(DATA.cats[q.cat])}${q.lp ? ' · ' + esc(q.lp) : ''}</span><span id="gleft" class="gleft" style="--p:1">10 秒</span></div><h2 class="qtext">${esc(q.q)}</h2></article>
+    <p class="small">10 秒内选最合适的故事。</p>
+    <div class="opts">${g.opts.map(s => { const ok = q.st.includes(s.id); const cls = done ? (ok ? 'right' : (g.picked === s.id ? 'wrong' : '')) : ''; return `<button class="opt ${cls}" data-act="gpick" data-v="${s.id}" ${done ? 'disabled' : ''}><b>${esc(s.title)}</b><span>${esc(s.zh)}</span></button>`; }).join('')}</div>
+    ${done ? `<div class="panel"><p>${g.picked === '__timeout' ? '超时。' : q.st.includes(g.picked) ? '对。' : '不是最佳。'}推荐：${q.st.map(id => esc(ST(id).title)).join(' / ')}。${esc(q.why)}</p><button class="btn big" data-act="gnext">下一题</button></div>` : ''}
+  </section>`;
+}
+
+/* ---------- 故事库 ---------- */
+function renderStories() {
+  if (storyOpen) return renderStory(ST(storyOpen));
+  V().innerHTML = `<section class="band"><h1>故事库</h1><p class="lead">6 个虚构故事，练习不同的回答结构。每个故事：虚构素材 → 包装角度 → 英文范答 → 20 秒版 → 追问梯子。请用自己的经历重新组织答案。</p>
+    <div class="sgrid">${DATA.stories.map(s => { const [d, n] = storyFillDone(s); return `<button class="card scard ${s.core ? 'core' : ''}" data-act="openstory" data-v="${s.id}">
+      <span class="stt">${esc(s.title)}</span><span class="szh">${esc(s.zh)}</span>
+      <span class="suse">${s.use.slice(0, 4).map(u => `<i>${esc(u)}</i>`).join('')}</span>
+      <span class="sfoot">${s.core ? '王牌' : '备用'}${n ? ` · 已填 ${d}/${n}` : ''}${S.lad[s.id] != null ? ` · 追问扛住 ${S.lad[s.id]} 层` : ''}</span></button>`; }).join('')}</div></section>`;
+}
+function renderStory(s) {
+  if (!s) { storyOpen = null; return renderStories(); }
+  const qs = DATA.questions.filter(q => (q.st || []).includes(s.id));
+  V().innerHTML = `<section class="band story">
+    <button class="btn sm ghost" data-act="closestory">← 全部故事</button>
+    <div class="shead"><div><h1>${esc(s.title)}</h1><p class="lead">${esc(s.zh)}</p><p class="suse">${s.use.map(u => `<i>${esc(u)}</i>`).join('')}</p></div>
+      <div class="act"><button class="btn" data-act="storyq" data-v="${s.id}">用它答一题</button><button class="btn red" data-act="chain" data-v="${s.id}">追问拆台</button></div></div>
+    <div class="two">
+      <div>
+        <div class="panel"><h3>虚构素材</h3><ul class="facts">${s.facts.map(f => `<li class="${f.startsWith('⚠') ? 'w' : ''}">${esc(f)}</li>`).join('')}</ul></div>
+        <div class="panel"><h3>包装角度</h3><p>${esc(s.angle)}</p>${s.checks.length ? `<h4>开口前核对</h4><ul class="facts">${s.checks.map(c => `<li class="w">${esc(c)}</li>`).join('')}</ul>` : ''}</div>
+        ${fillForm(s.id, storyStrings(s), '待填：只有你知道的细节')}
+      </div>
+      <div>
+        <div class="panel card ref"><h3>英文范答 <button class="ico sm" data-act="saystory" data-v="${s.id}">听</button></h3>${ansHTML(s.id, s.answer)}
+          <div class="legend">${Object.entries(DATA.beats).map(([k, b]) => `<span class="b-${k}"><i></i>${esc(b.zh)}</span>`).join('')}</div></div>
+        <div class="panel"><h3>20 秒版 <button class="ico sm" data-act="sayshort" data-v="${s.id}">听</button></h3><p>${fillHTML(s.id, s.short)}</p></div>
+      </div>
+    </div>
+    ${s.ladder.length ? `<div class="panel"><h3>追问梯子（${s.ladder.length} 层）</h3><ol class="ladder">${s.ladder.map(([q, a], i) => `<li><p class="lq">${esc(q)} <button class="ico sm" data-act="saytext" data-v="${esc(q)}">听</button></p><details><summary>参考答法</summary><p>${fillHTML(s.id, a)}</p></details></li>`).join('')}</ol></div>` : ''}
+    <div class="panel"><h3>我的版本</h3><p class="small">照范答练熟后，用你自己的话重写一版。面试时讲的是这一版。</p><textarea id="mine-${s.id}" data-mine="${s.id}" rows="8" placeholder="My version…">${esc(S.mine[s.id] || '')}</textarea></div>
+    ${qs.length ? `<div class="panel"><h3>能用它答的题（${qs.length}）</h3><ul class="qlist">${qs.map(q => `<li><span>${esc(q.q)}</span><button class="btn sm" data-act="practice" data-v="${q.id}">练</button></li>`).join('')}</ul></div>` : ''}
+  </section>`;
+}
+
+/* ---------- 题库 ---------- */
+function renderBank() {
+  const list = poolFor(bankCat, bankFirm);
+  V().innerHTML = `<section class="band"><h1>题库 · ${DATA.questions.length} 题</h1><p class="lead">覆盖交易公司、亚马逊 16 条 LP、Meta DS 和高压怪题。展开一题能看"考什么"和参考答案；带「待填」的空在这里填。</p>
+    <div class="filt scroll">${['all', ...Object.keys(DATA.cats)].map(c => `<button class="chip sm ${bankCat === c ? 'on' : ''}" data-act="bcat" data-v="${c}">${c === 'all' ? '全部' : esc(DATA.cats[c])} ${c === 'all' ? DATA.questions.length : DATA.questions.filter(q => q.cat === c).length}</button>`).join('')}</div>
+    <div class="filt scroll">${[['all', '所有公司'], ['trade', '交易'], ['amzn', '亚马逊'], ['meta', 'Meta']].map(([k, n]) => `<button class="chip sm ${bankFirm === k ? 'on' : ''}" data-act="bfirm" data-v="${k}">${n}</button>`).join('')}</div>
+    <ul class="bank">${list.map(q => { const b = best(q.id), bx = S.box[q.id]; const open = bankOpen === q.id; return `<li class="${open ? 'open' : ''}">
+      <div class="brow"><button class="bq" data-act="bopen" data-v="${q.id}"><span class="qtag">${esc(DATA.cats[q.cat])}${q.lp ? ' · ' + esc(q.lp) : ''}</span>${esc(q.q)}</button>
+      <span class="bsc ${b >= 11 ? 'pass' : b != null ? 'low' : ''}">${b != null ? b : '–'}</span><button class="btn sm" data-act="practice" data-v="${q.id}">练</button></div>
+      ${open ? `<div class="bdet"><p><b>考什么：</b>${esc(q.why || '')}</p>${(q.st || []).length ? `<p><b>推荐故事：</b>${q.st.map(id => `<button class="chip sm" data-act="openstory" data-v="${id}">${esc(ST(id).title)}</button>`).join(' ')}</p>` : ''}
+        ${q.ans ? ansHTML(nsOf(q), q.ans) + (q.alt ? `<h4>${esc(q.altName)}</h4>` + ansHTML(nsOf(q), q.alt) : '') + fillForm(nsOf(q), [ansText(q.ans), q.alt ? ansText(q.alt) : '']) : ''}
+        ${bx ? `<p class="small">复习盒 ${bx.b}/5 · 下次 ${new Date(bx.due).toLocaleDateString()}</p>` : ''}</div>` : ''}</li>`; }).join('')}</ul></section>`;
+}
+
+/* ---------- 句型 ---------- */
+function renderPhrases() {
+  V().innerHTML = `<section class="band"><h1>句型</h1><p class="lead">按使用频率排。每句点"听"跟读三遍，直到不用想就能说出来。</p>
+    <div class="pgrid">${DATA.phrases.map(g => `<div class="panel"><h3>${esc(g.g)}</h3><ul class="ph">${g.items.map(([e, z]) => `<li><button class="ico sm" data-act="saytext" data-v="${esc(e)}">听</button><span class="pe">${esc(e)}</span><span class="pz">${esc(z)}</span></li>`).join('')}</ul></div>`).join('')}</div>
+    <div class="two">
+      <div class="panel"><h3>面试结尾的反问（挑两个）</h3><ul class="ph">${DATA.askBack.map(([e]) => `<li><button class="ico sm" data-act="saytext" data-v="${esc(e)}">听</button><span class="pe">${esc(e)}</span></li>`).join('')}</ul></div>
+      <div class="panel"><h3>发音</h3><ul class="ph">${DATA.pron.map(([e, z]) => `<li><button class="ico sm" data-act="saytext" data-v="${esc(e)}">听</button><span class="pe">${esc(e)}</span><span class="pz">${esc(z)}</span></li>`).join('')}</ul></div>
+    </div>
+    <div class="panel"><h3>别这么说 → 这么说</h3><div class="scroll"><table class="tbl"><thead><tr><th>别这么说</th><th>这么说</th></tr></thead><tbody>${DATA.avoid.map(([a, b]) => `<tr><td><s>${esc(a)}</s></td><td>${esc(b)}</td></tr>`).join('')}</tbody></table></div></div>
+  </section>`;
+}
+
+/* ---------- 规则 ---------- */
+function renderRules() {
+  const ex = ST('case0').answer;
+  const w = { H: 7, S: 17, A: 44, R: 17, L: 15 };
+  V().innerHTML = `<section class="band"><h1>五拍结构：先答，再讲，带数，收尾</h1>
+    <p class="lead">STAR 的升级版。面试官 10 秒内要知道你在答什么，所以结论放第一句；时间主要花在"我做了什么"上。下面按时长比例画的：</p>
+    <div class="bar">${Object.entries(w).map(([k, p]) => `<div class="bseg b-${k}" style="flex:${p}"><b>${esc(DATA.beats[k].zh)}</b><span>${p}%</span></div>`).join('')}</div>
+    <div class="bar-legend">${Object.entries(DATA.beats).map(([k, b]) => `<p><b class="t-${k}">${esc(b.zh)} · ${esc(b.en)}</b>${esc(b.tip)}</p>`).join('')}</div>
+    <div class="panel card ref"><h3>例子：失败题 · Retry</h3>${ansHTML('case0', ex)}</div>
+    <div class="two">
+      <div class="panel"><h3>高级打法（难的部分）</h3><ol class="rules">
+        <li><b>第一句就是答案。</b>The best example is … 背景最多 3 句。</li>
+        <li><b>主语是 I。</b>团队故事说一次 we，剩下全是 My part was …</li>
+        <li><b>讲取舍。</b>I had two options … I chose … because … ——这是和普通答案拉开差距的地方。</li>
+        <li><b>结果带数字。</b>没有精确数就说 about / around，绝不编精确数。</li>
+        <li><b>冲突题先替对方说话。</b>He was right that … But …，再用事实解决。</li>
+        <li><b>失败题要有真成本 + 现在还在用的新规矩。</b></li>
+        <li><b>最后一句接回岗位。</b>That's the same habit a trader needs …</li>
+        <li><b>每个故事备好 5 层追问。</b>只有亲历者知道的细节，是最好的防伪。</li>
+        <li><b>一个故事答十道题。</b>6 个示例可用于不同问题，换的是开头和收尾。</li>
+      </ol></div>
+      <div class="panel"><h3>包装尺度</h3>
+        <div class="pk"><div><h4>往狠了包（可以）</h4><ul><li>选角度：同一件事挑最对口的那一面讲</li><li>主角化：把你真做的部分讲足</li><li>量化：诚实估算，about 20 hours</li><li>重构对话：I said something like …</li><li>删掉不利、无关的细节</li><li>压缩时间线、给做法起名字（a gate rule）</li><li>失败讲成方法升级</li></ul></div>
+        <div><h4>不编</h4><ul><li>没发生过的事</li><li>没拿过的头衔和奖（Third Prize 不说成 National Third Prize）</li><li>对不上的精确数字</li><li>你答不出第三层追问的细节</li></ul></div></div>
+        <p class="small">不是讲道德，是算账：交易公司和亚马逊的面试官专门练过追问，编的故事一般撑不过第 2–3 层；论文、GitHub、奖项、实习都能被查到或背调。真故事 + 狠包装，追问越深越加分。</p></div>
+    </div>
+    <div class="panel"><h3>评分标准（每项 0–2，满分 14，11 过线）</h3><div class="scroll"><table class="tbl"><tbody>${DATA.rubric.map(r => `<tr><th>${esc(r.zh)}</th><td>${esc(r.d)}${r.k === 'time' ? '（短题按题目上标的目标时长算）' : ''}</td></tr>`).join('')}</tbody></table></div>
+      <h4>怎么练（刻意练习）</h4><ol class="rules"><li>先不看提示，直接说出声。</li><li>看自动体检和分数，只改最大的一个问题。</li><li>同一题马上再答一次，对比分数。</li><li>11 分以下的题第二天自动回来；13 分以上一周后才回来。</li><li>王牌故事最后都要过"追问拆台"。</li></ol></div>
+  </section>`;
+}
+
+/* ---------- 进度 ---------- */
+function renderStats() {
+  const ids = Object.keys(S.att).filter(Q);
+  const n = ids.reduce((s, id) => s + S.att[id].length, 0);
+  const byCat = Object.keys(DATA.cats).map(c => { const xs = ids.filter(id => Q(id).cat === c).map(best); return [c, xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null, xs.length, DATA.questions.filter(q => q.cat === c).length]; });
+  const weak = ids.map(id => [id, best(id)]).sort((a, b) => a[1] - b[1]).slice(0, 6);
+  const r = rankOf(S.xp), nx = nextRank(S.xp);
+  const pct = nx ? Math.round((S.xp - r[0]) / (nx[0] - r[0]) * 100) : 100;
+  V().innerHTML = `<section class="band"><h1>${esc(r[1])} · ${S.xp} XP</h1>
+    <div class="xpbar"><i style="width:${pct}%"></i></div><p class="small">${nx ? `距 ${esc(nx[1])} 还差 ${nx[0] - S.xp} XP` : '最高段位'} · 共答 ${n} 次 · 练过 ${ids.length}/${DATA.questions.length} 题 · 连续 ${S.streak.n || 0} 天</p>
+    <div class="two">
+      <div class="panel"><h3>各类题平均最高分</h3><div class="hbars">${byCat.map(([c, avg, k, m]) => `<div class="hb"><span>${esc(DATA.cats[c])} <small>${k}/${m}</small></span><b><i style="width:${avg == null ? 0 : avg / 14 * 100}%" class="${avg >= 11 ? 'pass' : ''}"></i></b><em>${avg == null ? '–' : avg.toFixed(1)}</em></div>`).join('')}</div></div>
+      <div class="panel"><h3>最弱的题</h3>${weak.length ? `<ul class="qlist">${weak.map(([id, b]) => `<li><span>${esc(Q(id).q)}</span><b class="${b >= 11 ? 'pass' : 'low'}">${b}</b><button class="btn sm" data-act="practice" data-v="${id}">练</button></li>`).join('')}</ul>` : '<p>还没有记录。</p>'}</div>
+    </div>
+    <div class="two">
+      <div class="panel"><h3>追问拆台</h3>${Object.keys(S.lad).length ? `<ul class="qlist">${Object.entries(S.lad).map(([id, v]) => `<li><span>${esc(ST(id) ? ST(id).title : id)}</span><b class="${v >= 4 ? 'pass' : 'low'}">${v}/5</b></li>`).join('')}</ul>` : '<p>还没试过。</p>'}
+        <h3>模拟面试</h3>${S.mocks.length ? `<ul class="qlist">${S.mocks.slice(-6).reverse().map(m => `<li><span>${esc((DATA.mocks.find(x => x.id === m.id) || {}).name || m.id)} · ${new Date(m.d).toLocaleDateString()}</span><b class="${m.avg >= 11 ? 'pass' : 'low'}">${m.avg}</b></li>`).join('')}</ul>` : '<p>还没做过。</p>'}</div>
+      <div class="panel"><h3>设置</h3>
+        <label class="fl"><span>读题声音</span><select id="set-voice" data-set="voice">${['glassy', 'rounded', 'airy', 'buttery'].map(v => `<option ${S.set.voice === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label>
+        <label class="fl"><span>语速 ${S.set.rate}</span><input id="set-rate" type="range" min="0.7" max="1.5" step="0.1" value="${S.set.rate}" data-set="rate"></label>
+        <p class="small">听力也是练的一部分：熟了以后把语速拉到 1.2。</p>
+        <h3>导出 / 导入进度</h3><p class="small">换电脑或回国用离线文件时，先在这里复制存档码，到另一边粘贴导入。</p>
+        <div class="act"><button class="btn sm" data-act="export">复制存档码</button><button class="btn sm ghost" data-act="import">导入</button><button class="btn sm ghost" data-act="reset">清空进度</button></div>
+        <textarea id="io" rows="3" placeholder="存档码"></textarea></div>
+    </div></section>`;
+}
+
+/* ---------- 事件 ---------- */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]'); if (!b) return;
+  const a = b.dataset.act, v = b.dataset.v;
+  switch (a) {
+    case 'go': go(v); break;
+    case 'day': dayOpen = +v; renderToday(); break;
+    case 'tick': S.ticks[v] = !S.ticks[v]; stamps(); save(); renderToday(); break;
+    case 'practice': R.mode = 'free'; R.chain = null; R.mock = null; startQ(Q(v)); break;
+    case 'daily': {
+      const due = dueList(); const qs = [];
+      if (due.length) qs.push(rnd(due));
+      const att = Object.keys(S.att).filter(id => Q(id) && !qs.includes(id)).sort((x, y) => best(x) - best(y));
+      if (att.length) qs.push(att[0]);
+      const fresh = DATA.questions.filter(q => !S.att[q.id] && !qs.includes(q.id));
+      while (qs.length < 3) { const f = rnd(fresh.length ? fresh : DATA.questions); if (!qs.includes(f.id)) qs.push(f.id); }
+      R.mock = { id: 'daily', name: '今日 10 分钟', qs, i: 0, res: [] }; R.chain = null;
+      startQ(Q(qs[0]), { mode: 'mock' }); break;
+    }
+    case 'mode':
+      stopTimer(); micStop();
+      if (v === 'free' || v === 'due') { R.chain = null; R.mock = null; R.mode = v; R.q = v === 'due' && dueList().length ? Q(rnd(dueList())) : pick(poolFor(R.cat, R.firm)); R.phase = 'ready'; R.text = ''; }
+      else R.mode = v;
+      R.game = null; go('room'); break;
+    case 'cat': R.cat = v; R.q = pick(poolFor(R.cat, R.firm)); R.phase = 'ready'; R.text = ''; renderRoom(); break;
+    case 'firm': R.firm = v; R.q = pick(poolFor(R.cat, R.firm)); R.phase = 'ready'; R.text = ''; renderRoom(); break;
+    case 'skip': R.q = pick(poolFor(R.cat, R.firm).filter(q => q.id !== R.q.id)); R.phase = 'ready'; R.hint = false; renderRoom(); break;
+    case 'hint': R.hint = !R.hint; renderRoom(); break;
+    case 'say': speak((R.chainQ || R.q).q.replace(/^\(|\)$/g, '')); break;
+    case 'saytext': speak(v); break;
+    case 'sayans': { const q = R.q; speak(v === 'q' ? fillPlain(nsOf(q), ansText(R.alt && q.alt ? q.alt : q.ans)) : fillPlain(q.st[R.ref], ansText(ST(q.st[R.ref]).answer))); break; }
+    case 'saystory': speak(fillPlain(v, ansText(ST(v).answer))); break;
+    case 'sayshort': speak(fillPlain(v, ST(v).short)); break;
+    case 'begin': beginAnswer(v === '1'); break;
+    case 'mic': if (R.listening) micStop(); else micStart(); break;
+    case 'finish': finishAnswer(); break;
+    case 'cancel': stopTimer(); micStop(); R.phase = 'ready'; R.text = ''; clearRun(); renderRoom(); break;
+    case 'score': R.sc[b.dataset.k] = +v; renderRoom(); break;
+    case 'useai': if (R.ai && R.ai.sc) { R.sc = Object.assign({}, R.ai.sc); renderRoom(); } break;
+    case 'ai': aiGrade(); break;
+    case 'ref': R.ref = +v; R.showRef = true; renderRoom(); break;
+    case 'alt': R.alt = !R.alt; R.showRef = true; renderRoom(); break;
+    case 'save': {
+      const t = record(R.q.id, R.sc, { w: R.an.words, s: Math.round(R.secs), ai: R.ai && R.ai.sc ? total(R.ai.sc) : null });
+      S.last[R.q.id] = R.text.slice(0, 2000); save(); clearRun();
+      toast(`已保存 ${t}/14${t >= 11 ? '，过线' : '，明天这题会回来'}`);
+      R.lastText = R.text;
+      R.q = pick(poolFor(R.cat, R.firm).filter(q => q.id !== R.q.id)); R.phase = 'ready'; R.text = ''; R.hint = false; R.showRef = false; renderRoom(); paintTop(); break;
+    }
+    case 'retry': R.phase = 'ready'; R.text = ''; R.ai = null; R.showRef = false; renderRoom(); break;
+    case 'nextq': R.q = pick(poolFor(R.cat, R.firm).filter(q => q.id !== R.q.id)); R.phase = 'ready'; R.text = ''; R.hint = false; R.showRef = false; renderRoom(); break;
+    case 'chainfrom': { R.lastText = R.text; const sid = (R.q.st || [])[0]; const q0 = R.q; startChain(sid, true); R.q = q0; break; }
+    case 'aichain': { R.lastText = R.text; const q0 = R.q; const sid = (q0.st || [])[0] || null; const fu = R.ai.fu; startChain(sid, false); const ch = R.chain; R.q = q0; ch.open = q0; ch.ans = [R.lastText]; ch.qs = [q0.q, fu]; ch.msgs = [{ role: 'user', content: chainPrompt(ch) }, { role: 'assistant', content: fu }]; ch.useAI = !!cap.sample; R.phase = 'ready'; go('room'); break; }
+    case 'chainnext': R.chain.ans.push(R.text); R.text = ''; nextLayer(); break;
+    case 'hold': { const ch = R.chain; ch.ans.push(R.text); ch.holds.push(v === '1'); R.text = ''; if (v !== '1' || ch.qs.length >= 6) { endChain(countHolds(ch)); go('room'); } else nextLayer(); break; }
+    case 'chain': startChain(v, false); break;
+    case 'mock': startMock(v); break;
+    case 'mocknext': mockNext(); break;
+    case 'game': startGame(); break;
+    case 'gpick': gamePick(v); break;
+    case 'gnext': gameNext(); break;
+    case 'openstory': storyOpen = v; go('stories'); window.scrollTo(0, 0); break;
+    case 'closestory': storyOpen = null; renderStories(); break;
+    case 'storyq': { const qs = DATA.questions.filter(q => (q.st || []).includes(v)); R.mode = 'free'; R.chain = null; R.mock = null; startQ(rnd(qs.length ? qs : DATA.questions)); break; }
+    case 'focusfill': { const el = document.getElementById('f-' + b.dataset.ns + '-' + b.dataset.k); if (el) { el.closest('details') && (el.closest('details').open = true); el.focus(); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); } else { storyOpen = ST(b.dataset.ns) ? b.dataset.ns : null; if (storyOpen) go('stories'); else { bankOpen = b.dataset.ns.slice(2); go('bank'); } } break; }
+    case 'bcat': bankCat = v; renderBank(); break;
+    case 'bfirm': bankFirm = v; renderBank(); break;
+    case 'bopen': bankOpen = bankOpen === v ? null : v; renderBank(); break;
+    case 'export': {
+      const code = btoa(unescape(encodeURIComponent(JSON.stringify(S))));
+      const io = $('#io'); io.value = code;
+      if (navigator.clipboard) navigator.clipboard.writeText(code).then(() => toast('存档码已复制'), () => { io.select(); toast('复制被拦了，手动全选复制下面的框'); });
+      else { io.select(); toast('手动全选复制下面的框'); }
+      break;
+    }
+    case 'import': {
+      try { const x = JSON.parse(decodeURIComponent(escape(atob($('#io').value.trim())))); if (x.v !== 1) throw 0; S = Object.assign(blank(), x); S.at = now(); save(); toast('已导入'); route(); } catch (err) { toast('存档码不对'); }
+      break;
+    }
+    case 'reset': {
+      if (b.dataset.confirm !== '1') { b.dataset.confirm = '1'; b.textContent = '再点一次确认清空'; setTimeout(() => { b.dataset.confirm = ''; b.textContent = '清空进度'; }, 3000); break; }
+      S = blank(); S.at = now(); save(); toast('已清空'); route(); break;
+    }
+  }
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.matches('[data-fill]')) {
+    const ns = t.dataset.ns, k = t.dataset.k;
+    (S.fills[ns] = S.fills[ns] || {})[k] = t.value.trim();
+    $$(`mark[data-ns="${ns}"][data-k="${k}"]`).forEach(m => { m.textContent = t.value.trim() || '待填'; m.classList.toggle('ok', !!t.value.trim()); });
+    const box = t.closest('.fills'); if (box) { const ins = $$('input[data-fill]', box); const c = $('h4 small', box); if (c) c.textContent = `${ins.filter(i => i.value.trim()).length}/${ins.length} 已填 · 用英文写，写真的`; }
+    save();
+  } else if (t.matches('[data-mine]')) { S.mine[t.dataset.mine] = t.value; save(); }
+  else if (t.matches('[data-set]')) { S.set[t.dataset.set] = t.dataset.set === 'rate' ? +t.value : t.value; save(); if (t.dataset.set === 'rate') { const l = t.closest('label').querySelector('span'); if (l) l.textContent = '语速 ' + t.value; } }
+});
+window.addEventListener('hashchange', route);
+$('#tabs').addEventListener('click', e => { const l = e.target.closest('a'); if (l && l.getAttribute('href') === '#stories') { storyOpen = null; if (view === 'stories') renderStories(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { try { TFstore.setItem(KEY, JSON.stringify(S)); } catch (e) {} } });
+
+/* ---------- 启动 ---------- */
+(function fonts() { const l = document.createElement('link'); l.rel = 'stylesheet'; /* 离线版：不加载 Google Fonts */ })();
+try {
+  const run = JSON.parse(TFstore.getItem(RUN) || 'null');
+  if (run && now() - run.at < DAY && Q(run.q) && run.text) { R.q = Q(run.q); R.text = run.text; R.phase = 'answer'; R.t0 = now(); }
+} catch (e) {}
+stamps();
+route();
+if (R.phase === 'answer' && view === 'room') { startTimer(); toast('接上了上次没答完的题'); }
+boot();
+}
+
+</script>
+</body>
+</html>
