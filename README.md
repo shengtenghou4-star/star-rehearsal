@@ -1,5 +1,7 @@
 # 行为面试排练室 · STAR Rehearsal
 
+[Hugging Face · Live practice](https://huggingface.co/spaces/shengtenghou4/star-rehearsal)
+
 [在线试用 / Try it](https://shengtenghou4-star.github.io/star-rehearsal/) · [离线下载 / Download](https://github.com/shengtenghou4-star/star-rehearsal/releases/download/v1.0.0-rc.2/star-rehearsal.html) · [反馈 / Issues](https://github.com/shengtenghou4-star/star-rehearsal/issues)
 
 **说一次你纠正错误的经历。**
